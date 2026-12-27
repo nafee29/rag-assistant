@@ -1,4 +1,4 @@
-# What a public server needs on top of compose.yaml. See "Put it online" in README.md.
+# What a public server needs on top of compose.yaml. See docs/operations.md.
 # With COMPOSE_FILE=compose.yaml:compose.online.yaml in .env, every command uses both files.
 x-always-on: &always-on
   restart: unless-stopped
