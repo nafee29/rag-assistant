@@ -77,5 +77,20 @@ jobs:
           curl --fail -s -c jar -X POST $site/api/auth/sign-in/anonymous \
             -H "origin: $site" -H 'content-type: application/json' -d '{}'
           curl --fail -s -b jar $site/api/documents | grep '"visibility":"demo"'
+      - name: A backup brings back deleted documents
+        run: |
+          backup() { docker compose run --rm --no-deps backup "$@"; }
+          psql() { docker compose exec -T postgres psql -U postgres -tAc "$1"; }
+          before=$(psql "select count(*) from documents")
+          file=$(psql "select id from document_versions limit 1").pdf
+          name=$(backup once | sed -n 's/^Saved backup //p' | tr -d '\r')
+          docker compose stop web api worker
+          psql "delete from documents"
+          docker compose run --rm --no-deps api rm "/srv/storage/$file"
+          backup restore "$name"
+          docker compose up --detach --wait
+          docker compose exec -T api python -m app.reindex
+          test "$before" -gt 0 && test "$(psql "select count(*) from documents")" = "$before"
+          docker compose exec -T api head -c 4 "/srv/storage/$file" | grep PDF
       - if: failure()
         run: docker compose logs --tail 80

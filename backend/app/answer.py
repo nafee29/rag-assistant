@@ -12,6 +12,7 @@ from app import llm
 from app.config import get_settings
 from app.models import Citation, Conversation, Message, User
 from app.search import Passage, search
+from app.trace import Trace, model_details
 from app.usage import record_usage
 
 NOT_FOUND = "I couldn't find that in the documents."
@@ -63,29 +64,60 @@ class Done:
     model: str | None
     refused: bool
     warning: str | None
+    trace: dict | None = None
 
 
 def answer(
     db: Session, user: User, conversation: Conversation, question: str
 ) -> Iterator[Token | Done]:
-    settings = get_settings()
     history = _history(db, conversation)
-    db.add(Message(conversation_id=conversation.id, role="user", content=question))
+    asked = Message(conversation_id=conversation.id, role="user", content=question)
+    db.add(asked)
     db.commit()
+    trace = Trace()
+    try:
+        for item in _answer(db, user, conversation, history, question, trace):
+            if isinstance(item, Token):
+                trace.first_word()
+            else:
+                trace.outcome = "not_found" if item.refused else "answered"
+                trace.warned = item.warning is not None
+                item.trace = trace.as_dict()
+            yield item
+    except Exception:
+        trace.outcome = "failed"
+        db.rollback()
+        raise
+    finally:
+        # Also when it failed or the person left, because those are the ones to look into.
+        asked.trace = trace.as_dict()
+        db.commit()
 
-    standalone = _standalone(db, user, history, question)
-    passages = search(db, user, standalone)
+
+def _answer(
+    db: Session,
+    user: User,
+    conversation: Conversation,
+    history: list[llm.Turn],
+    question: str,
+    trace: Trace,
+) -> Iterator[Token | Done]:
+    standalone = _standalone(db, user, history, question, trace)
+    passages = search(db, user, standalone, trace=trace)
     if not passages:
         yield Token(NOT_FOUND)
         yield _save(db, conversation, NOT_FOUND, {}, None, refused=True)
         return
 
     turns = [*history, llm.Turn("user", _prompt(standalone, passages))]
-    reply = llm.stream(settings.answer_models, SYSTEM, turns)
     parts = []
-    for text in reply.chunks:
-        parts.append(text)
-        yield Token(text)
+    with trace.step("write") as step:
+        reply = llm.stream(get_settings().answer_models, SYSTEM, turns)
+        step.update(model=reply.model, failed_models=reply.failed)
+        for text in reply.chunks:
+            parts.append(text)
+            yield Token(text)
+        step.update(model_details(reply.usage))
     record_usage(db, user.id, "answer", reply.usage)
 
     text, citations = check_citations("".join(parts), passages)
@@ -110,14 +142,18 @@ def _history(db: Session, conversation: Conversation) -> list[llm.Turn]:
     return turns
 
 
-def _standalone(db: Session, user: User, history: list[llm.Turn], question: str) -> str:
+def _standalone(
+    db: Session, user: User, history: list[llm.Turn], question: str, trace: Trace
+) -> str:
     """Search needs "How long is parental leave?", not "How long is it?"."""
     if not history:
         return question
     talk = "\n".join(f"{t.role}: {t.content[:1000]}" for t in history)
     prompt = f"Conversation:\n{talk}\n\nLast message: {question}"
     try:
-        text, usage = llm.complete(get_settings().rewrite_models, REWRITE, prompt)
+        with trace.step("rewrite") as step:
+            text, usage = llm.complete(get_settings().rewrite_models, REWRITE, prompt)
+            step.update(model_details(usage))
     except llm.AllModelsFailed:
         return question
     record_usage(db, user.id, "rewrite", usage)

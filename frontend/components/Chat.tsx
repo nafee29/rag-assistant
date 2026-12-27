@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { ask, type Citation } from "@/lib/api";
+import { HowAnswered } from "@/components/HowAnswered";
+import { ask, type Citation, type Trace } from "@/lib/api";
 
 type Message = {
   id: number;
@@ -11,6 +12,7 @@ type Message = {
   text: string;
   citations: Citation[];
   warning?: string | null;
+  trace?: Trace | null;
   state: "streaming" | "done" | "error";
 };
 
@@ -45,8 +47,8 @@ export function Chat({ onOpenSource }: { onOpenSource: (citation: Citation) => v
         if (event.type === "token") update((m) => ({ text: m.text + event.text }));
         if (event.type === "done") {
           finished = true;
-          const { text, citations, warning } = event;
-          update(() => ({ text, citations, warning, state: "done" }));
+          const { text, citations, warning, trace } = event;
+          update(() => ({ text, citations, warning, trace, state: "done" }));
         }
         if (event.type === "error") throw new Error(event.message);
       }
@@ -182,6 +184,7 @@ function Answer({
           ))}
         </ul>
       )}
+      {message.trace && <HowAnswered trace={message.trace} />}
     </div>
   );
 }

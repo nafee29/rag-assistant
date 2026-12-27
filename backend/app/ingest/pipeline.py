@@ -94,7 +94,14 @@ def _embed(
 def _activate(db: Session, version: DocumentVersion) -> None:
     """Switch searches to this version. Postgres decides which version is current."""
     # Lock the document so two versions finishing together cannot both become active.
-    db.execute(select(Document.id).where(Document.id == version.document_id).with_for_update())
+    document = db.scalars(
+        select(Document)
+        .where(Document.id == version.document_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    ).one()
+    # It may have been shared, or made private again, while the file was being read.
+    index.set_visibility(document.id, document.visibility)
     others = db.scalars(
         select(DocumentVersion).where(
             DocumentVersion.document_id == version.document_id, DocumentVersion.id != version.id

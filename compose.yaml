@@ -63,6 +63,19 @@ services:
       interval: 5s
       retries: 20
 
+  # Every day, into ./backups. That is on the same disk, so also copy the folder somewhere else.
+  # To put one back, see "Backups" in README.md.
+  backup:
+    image: postgres:17-alpine
+    entrypoint: ["/ops/backup.sh"]
+    environment:
+      PGPASSWORD: postgres
+      BACKUP_EVERY_HOURS: 24
+      BACKUPS_KEPT: 7
+    volumes: ["storage:/srv/storage", "./backups:/backups", "./ops:/ops:ro"]
+    depends_on:
+      api: { condition: service_healthy }
+
 volumes:
   postgres:
   qdrant:
