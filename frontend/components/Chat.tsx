@@ -175,7 +175,7 @@ function Answer({
                 className="text-left text-muted hover:text-brand hover:underline"
               >
                 <span className="font-semibold text-brand">{c.number}</span> {c.title}, version{" "}
-                {c.version}, page {c.page}
+                {c.version}{!c.is_current && " (replaced)"}, page {c.page}
                 {c.heading_path && `: ${c.heading_path}`}
               </button>
             </li>

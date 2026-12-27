@@ -4,6 +4,8 @@ Upload PDFs, ask questions, and see exactly where each answer comes from. Select
 
 It works with any PDF. The sample documents are policies from a fictional company, because policies have versions, tables, scans and restricted files to test against.
 
+![A question about 2024 answered from the old policy, and two documents that disagree](docs/versions-and-disagreement.png)
+
 ## Status
 
 | Milestone | State |
@@ -13,8 +15,8 @@ It works with any PDF. The sample documents are policies from a fictional compan
 | 3. Better search: BM25, rank fusion, reranking | Done |
 | 4. Trustworthy answers: tuned refusals, checked numbers | Done, answers still to be scored again |
 | 5. Login, roles, demo and daily limits | Done |
-| 6. Questions about past versions, contradiction detection | Next |
-| 7. Production finish: tracing, cost dashboard, backups | Planned |
+| 6. Questions about past versions, contradiction detection | Done |
+| 7. Production finish: tracing, cost dashboard, backups | Next |
 
 **Before you put this online:** email addresses are not verified and there is no "forgot password" yet, because both need an email service. It also needs HTTPS, a real database password, and backups.
 
@@ -70,6 +72,8 @@ Choices worth knowing about:
 - **The website signs people in, and the API checks every request.** The website (Better Auth) keeps passwords and sessions. It gives the API a signed token that names the person and expires after 5 minutes. The API decides what each role may do.
 - **Access is checked twice.** Qdrant filters by owner, then Postgres checks again when it loads the text. A test removes the first check and confirms that nothing leaks.
 - **A new version goes live only when it is complete.** Until then, searches keep using the old one. Only chunks whose text or headings changed are embedded again.
+- **Questions about the past use the version from that time.** The app reads the date a version applies from in the PDF, and the owner can correct it. "What was the rule in 2024?" then searches the version that applied in 2024. Plain code makes this choice, not a model, and it understands English wording only.
+- **Disagreements are shown, not hidden.** If two current documents give different answers, the reply says so and cites both. This works on the passages found for a question. It does not scan the whole library for contradictions.
 - **Models have backups.** If a model is silent for 8 seconds, overloaded or out of quota, the next one answers. This happens only before the first word, so an answer never mixes two models.
 - **The model has no powers.** It cannot call tools, so instructions hidden in a PDF have nothing to trigger. Citations to passages it was never given are removed.
 - **Numbers are checked.** If an answer contains a number that is in neither the cited passages nor the question, or cites nothing, the app shows a warning below it. It cannot tell whether a number from the passage is used for the right thing.
@@ -77,17 +81,17 @@ Choices worth knowing about:
 
 ## Scores
 
-109 questions about 39 sample PDFs, asked as an employee outside HR. Eight of the PDFs are robot manuals that differ only in their numbers, so finding a passage about the right topic is not enough.
+115 questions about 39 sample PDFs, asked as an employee outside HR. Eight of the PDFs are robot manuals that differ only in their numbers, so finding a passage about the right topic is not enough.
 
 | Search | Recall@1 | Recall@5 | MRR | Leaked passages | Search time |
 |---|---|---|---|---|---|
-| By meaning only | 0.90 | 0.98 | 0.94 | 0 | 0.01 s |
-| + BM25 keywords, joined by rank | 0.77 | 0.98 | 0.87 | 0 | 0.01 s |
-| + reranking | 0.92 | 0.99 | 0.96 | 0 | 0.6 s |
+| By meaning only | 0.89 | 0.98 | 0.94 | 0 | 0.01 s |
+| + BM25 keywords, joined by rank | 0.76 | 0.98 | 0.87 | 0 | 0.01 s |
+| + reranking | 0.90 | 0.99 | 0.95 | 0 | 0.6 s |
 
 Search time is the median on 4 CPU cores, without the call that embeds the question. Smaller machines are several times slower.
 
-Answers were last scored on an earlier set of 91 questions, with `gemini-3.5-flash-lite`. They have not been scored since the 18 newest questions and the current answer rules were added:
+Answers were last scored on an earlier set of 91 questions, with `gemini-3.5-flash-lite`. They have not been scored since the 24 newest questions and the current answer rules were added:
 
 | Search | Correct answers | Correct refusals |
 |---|---|---|

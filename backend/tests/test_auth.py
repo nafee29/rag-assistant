@@ -149,5 +149,5 @@ def test_make_admin_needs_a_real_account(db, make_user):
 
 
 def test_demo_documents_load_once(db):
-    assert seed_demo.seed(db, ROOT / "sample_docs") == 9
+    assert seed_demo.seed(db, ROOT / "sample_docs") == 10
     assert seed_demo.seed(db, ROOT / "sample_docs") == 0

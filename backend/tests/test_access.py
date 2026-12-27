@@ -67,7 +67,7 @@ def test_private_documents_stay_private(db, make_user, add_version):
 def test_postgres_blocks_a_leak_from_the_search_index(db, make_user, add_version, monkeypatch):
     ana, ben = make_user("ana"), make_user("ben")
     add_version(ana, PRIVATE_TEXT)
-    monkeypatch.setattr("app.search._access_filter", lambda user: Filter())
+    monkeypatch.setattr("app.search._access_filter", lambda *args: Filter())
     assert search(db, ben, "secret bonus") == []
 
 

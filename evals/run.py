@@ -13,6 +13,7 @@ import argparse
 import hashlib
 import json
 import os
+import pickle
 import re
 import sys
 import time
@@ -41,7 +42,7 @@ from app import index, llm, storage  # noqa: E402
 from app.answer import answer  # noqa: E402
 from app.config import get_settings  # noqa: E402
 from app.db import new_session  # noqa: E402
-from app.ingest.pipeline import ingest  # noqa: E402
+from app.ingest import pipeline  # noqa: E402
 from app.models import Conversation, Document, DocumentVersion, User  # noqa: E402
 from app.search import search  # noqa: E402
 
@@ -84,6 +85,26 @@ class EmbeddingCache:
             np.savez_compressed(self.path, **dict(sorted(self.used.items())))
 
 
+def remember_parsing() -> None:
+    """Reading 39 PDFs takes two minutes, so keep the result until a PDF or the reader changes."""
+    folder = ROOT / "storage" / "eval-parsed"
+    folder.mkdir(parents=True, exist_ok=True)
+    settings = get_settings()
+    readers = f"{settings.chunk_max_tokens} {settings.chunk_tokenizer}".encode()
+    for name in ("parse.py", "chunk.py"):
+        readers += (ROOT / "backend" / "app" / "ingest" / name).read_bytes()
+    read = pipeline.parse, pipeline.chunk
+
+    def cached(path: Path):
+        saved = folder / hashlib.sha256(readers + path.read_bytes()).hexdigest()
+        if not saved.exists():
+            parse, chunk = read
+            saved.write_bytes(pickle.dumps(chunk(parse(path))))
+        return pickle.loads(saved.read_bytes())  # noqa: S301 - written by this script
+
+    pipeline.parse, pipeline.chunk = cached, lambda chunks: chunks
+
+
 def build_corpus() -> tuple[User, dict[uuid.UUID, str]]:
     """Load the sample PDFs. Returns the employee who asks, and each version's file name."""
     with psycopg.connect(ADMIN_URL + "postgres", autocommit=True) as admin:
@@ -121,7 +142,7 @@ def build_corpus() -> tuple[User, dict[uuid.UUID, str]]:
             db.add(version)
             db.commit()
             storage.save(version.id, data)
-            ingest(db, version.id)
+            pipeline.ingest(db, version.id)
             names[version.id] = path.stem
         return employee, names
 
@@ -250,6 +271,7 @@ def main() -> None:
         golden = [g for g in golden if re.search(args.only, g["id"])]
     cache = EmbeddingCache()
     llm._embed = cache
+    remember_parsing()
     user, names = build_corpus()
     # All questions in one request, because the free tier limits requests per minute.
     cache([f"task: search result | query: {g['question']}" for g in golden], patient=True)
