@@ -1,185 +1,134 @@
 # RAG Assistant
 
-Upload PDFs, ask questions, and see exactly where each answer comes from. Selecting a citation opens the PDF with the passage highlighted.
+[![CI](https://github.com/nafee29/rag-assistant/actions/workflows/ci.yml/badge.svg)](https://github.com/nafee29/rag-assistant/actions/workflows/ci.yml)
 
-It works with any PDF. The sample documents are policies from a fictional company, because policies have versions, tables, scans and restricted files to test against.
+A chatbot that answers questions about your PDFs and shows the exact passage behind every answer. It respects document permissions, keeps track of document versions, and says so when it cannot find an answer.
 
-![A question about 2024 answered from the old policy, and two documents that disagree](docs/versions-and-disagreement.png)
+## Demo
 
-## Status
+![Asking questions about sample policies: cited answers, the source PDF with the passage highlighted, an answer from an older version, and two documents that disagree](docs/demo.gif)
 
-| Milestone | State |
-|---|---|
-| 1. Foundation | Done |
-| 2. Basic RAG: upload, chunking, vector search, cited answers | Done |
-| 3. Better search: BM25, rank fusion, reranking | Done |
-| 4. Trustworthy answers: tuned refusals, checked numbers | Done, answers still to be scored again |
-| 5. Login, roles, demo and daily limits | Done |
-| 6. Questions about past versions, contradiction detection | Done |
-| 7. Usage and cost page, approval before sharing, backups, crash recovery | Done |
-| 8. Google sign-in, HTTPS, and a setup for a public server | Done, not online yet |
+## Features
 
-## Run it
+- **Cited answers.** Each citation opens the PDF at the highlighted passage. Numbers that do not appear in the cited passages trigger a warning.
+- **Hybrid search.** Vector search and BM25 keyword search, joined by rank fusion and ordered by a cross-encoder reranker.
+- **Versions.** Everyday questions use the current version of a document. "What was the rule in 2024?" uses the one that applied then.
+- **Contradictions.** When retrieved documents give different answers, the reply shows both with their sources.
+- **Permissions.** Private, shared and demo documents, enforced in the search index and again in the database. Sharing with everyone needs an admin's approval.
+- **PDF ingestion.** Layout-aware parsing with tables and OCR for scans, in a background queue that recovers from crashes.
+- **Operations.** Fallback models, daily limits, a trace and cost for every answer, a usage page for admins, and daily backups.
+- **Evaluation.** 115 test questions. Search quality and permission leaks are checked on every pull request.
 
-You need [Docker](https://docs.docker.com/get-docker/) and a [Gemini API key](https://aistudio.google.com/apikey).
-
-```bash
-cp .env.example .env   # then fill in BETTER_AUTH_SECRET and GEMINI_API_KEY
-docker compose up --build
-```
-
-Open http://localhost:3000, create an account, and upload something from `sample_docs/`. Two commands complete the setup:
-
-```bash
-docker compose exec api python -m app.seed_demo                    # documents for "Try the demo"
-docker compose exec api python -m app.make_admin you@example.com   # make yourself an admin
-```
-
-The first start and the first PDF take longer, because the models that run on your computer (about 1 GB) are downloaded once. The API needs about 1.5 GB of memory.
-
-On Gemini's free tier, Google may use what you send to improve its products. Only use public or made-up documents with it.
-
-## Who can do what
-
-| | Demo visitor | Member | Admin |
-|---|---|---|---|
-| Ask about the sample documents | Yes | No | No |
-| Upload and ask about their own PDFs | No | Yes | Yes |
-| Ask about documents shared with everyone | No | Yes | Yes |
-| Share documents with everyone | No | After an admin agrees | Yes |
-| Manage shared documents, see usage and costs | No | No | Yes |
-| Read another person's private documents | No | No | Only if the owner asks to share them |
-| Questions a day | 10, and 100 for all visitors together | 100 | 100 |
-
-## How it works
+## Architecture
 
 ```mermaid
 flowchart LR
-  subgraph Upload, in the background
-    A[Check file] --> B[Read PDF<br>Docling + OCR] --> C[Chunk by heading<br>up to 400 tokens] --> D[Embed<br>Gemini]
+  subgraph Ingestion
+    A[Validate] --> B[Parse and OCR<br>Docling] --> C[Chunk by heading] --> D[Embed<br>Gemini]
   end
   D --> P[(Postgres<br>text, versions, owners)]
-  D --> Q[(Qdrant<br>vectors, keywords)]
+  D --> Q[(Qdrant<br>vectors, BM25)]
   subgraph Question
-    E[Make follow-ups<br>standalone] --> F[Search by meaning<br>and by keyword,<br>with access filter] --> G[Load text,<br>check access again] --> R[Rerank] --> H[Answer with<br>citations] --> I[Check<br>citations]
+    E[Rewrite follow-up] --> F[Hybrid search<br>with access filter] --> G[Load text,<br>check access again] --> R[Rerank] --> H[Generate<br>cited answer] --> I[Verify citations<br>and numbers]
   end
   Q --> F
   P --> G
 ```
 
-Choices worth knowing about:
+| Part | Technology |
+|---|---|
+| Website | Next.js, React, Tailwind CSS, Better Auth |
+| API and worker | Python, FastAPI, SQLAlchemy, Procrastinate |
+| Data | PostgreSQL, Qdrant |
+| Models | Gemini for answers and embeddings, Groq as an optional backup, `gte-reranker-modernbert-base` running locally |
+| Delivery | Docker Compose, GitHub Actions |
 
-- **The website signs people in, and the API checks every request.** The website (Better Auth) keeps passwords and sessions. It gives the API a signed token that names the person and expires after 5 minutes. The API decides what each role may do.
-- **Access is checked twice.** Qdrant filters by owner, then Postgres checks again when it loads the text. A test removes the first check and confirms that nothing leaks.
-- **A new version goes live only when it is complete.** Until then, searches keep using the old one. Only chunks whose text or headings changed are embedded again.
-- **Questions about the past use the version from that time.** The app reads the date a version applies from in the PDF, and the owner can correct it. "What was the rule in 2024?" then searches the version that applied in 2024. Plain code makes this choice, not a model, and it understands English wording only.
-- **Disagreements are shown, not hidden.** If two current documents give different answers, the reply says so and cites both. This works on the passages found for a question. It does not scan the whole library for contradictions.
-- **Models have backups.** If a model is silent for 8 seconds, overloaded or out of quota, the next one answers. This happens only before the first word, so an answer never mixes two models. A model that keeps failing is left alone for longer each time, up to 30 minutes.
-- **The model has no powers.** It cannot call tools, so instructions hidden in a PDF have nothing to trigger. Citations to passages it was never given are removed.
-- **Numbers are checked.** If an answer contains a number that is in neither the cited passages nor the question, or cites nothing, the app shows a warning below it. It cannot tell whether a number from the passage is used for the right thing.
-- **Google sign-in replaces passwords on a public server.** Google has checked that the address is theirs, and there is no password to reset, so no email service is needed. On your own computer, password accounts work without any setup.
-- **Every answer keeps a record of its steps.** "Answered in 3.1 s" under an answer opens the time each step took, which models did not respond, and the price. Admins see totals on `/admin`, without the text of anyone's question. This lives in Postgres instead of a separate tracing service, which would have needed several more servers.
-- **What an admin approves cannot be swapped.** A new file cancels a waiting request, and a member must stop sharing a document before changing it.
-- **Files survive a crash.** If the program that reads PDFs dies half-way, the file is picked up again within about 2 minutes. After 3 tries it is marked as failed, so one bad file cannot block the rest.
-- **No LangChain.** The pipeline is small enough to read: start with `backend/app/ingest/pipeline.py` and `backend/app/answer.py`.
+Design decisions:
 
-## Scores
+- **Access is checked twice.** Qdrant filters by owner, and Postgres checks again when it loads the text. A test removes the first check and confirms that nothing leaks.
+- **The model has no tools.** Instructions hidden in a PDF have nothing to trigger, and citations to passages it was never given are removed.
+- **Models are switched only before the first word**, so one answer never mixes two models.
+- **New versions go live only when complete.** Unchanged passages keep their embeddings.
+- **No LangChain.** The pipeline is small enough to read. Start with [`pipeline.py`](backend/app/ingest/pipeline.py) and [`answer.py`](backend/app/answer.py).
 
-115 questions about 39 sample PDFs, asked as an employee outside HR. Eight of the PDFs are robot manuals that differ only in their numbers, so finding a passage about the right topic is not enough.
+## Results
 
-| Search | Recall@1 | Recall@5 | MRR | Leaked passages | Search time |
-|---|---|---|---|---|---|
-| By meaning only | 0.89 | 0.98 | 0.94 | 0 | 0.01 s |
-| + BM25 keywords, joined by rank | 0.76 | 0.98 | 0.87 | 0 | 0.01 s |
-| + reranking | 0.90 | 0.99 | 0.95 | 0 | 0.6 s |
+Search, measured with 115 questions about 39 sample PDFs, including look-alike manuals that differ only in their numbers:
 
-Search time is the median on 4 CPU cores, without the call that embeds the question. Smaller machines are several times slower.
+| Search | Recall@1 | Recall@5 | MRR | Leaked passages |
+|---|---|---|---|---|
+| Vector only | 0.89 | 0.98 | 0.94 | 0 |
+| Vector + BM25 | 0.76 | 0.98 | 0.87 | 0 |
+| Vector + BM25 + reranking | 0.90 | 0.99 | 0.95 | 0 |
 
-Answers were last scored on an earlier set of 91 questions, with `gemini-3.5-flash-lite`. They have not been scored since the 24 newest questions and the current answer rules were added:
+BM25 finds exact codes that vector search misses, but it also promotes passages that only share common words, so it pays off together with the reranker.
+
+Answers, last measured on an earlier set of 91 questions with `gemini-3.5-flash-lite`:
 
 | Search | Correct answers | Correct refusals |
 |---|---|---|
-| By meaning only | 77 of 81 | 10 of 10 |
-| + BM25 keywords and reranking | 78 of 81 | 10 of 10 |
+| Vector only | 77 of 81 | 10 of 10 |
+| Vector + BM25 + reranking | 78 of 81 | 10 of 10 |
 
-- **Keywords alone made the order worse.** They find exact codes that search by meaning misses, such as `SB-2024-04`, but they also reward passages that merely share common words. They pay off together with a reranker, which only needs the right passage to be somewhere in its 12 candidates.
-- **The reranker matters more than having one.** On the first 91 questions, the popular `ms-marco-MiniLM-L-6-v2` lowered recall@1 to 0.77 and `mxbai-rerank-xsmall-v1` reached 0.83. `gte-reranker-modernbert-base` reached 0.93.
-- **The answers improved only slightly.** One more correct answer could be chance. The kind of mistake matters more: search by meaning alone once read an error code from the wrong robot's manual and stated it as fact. With reranking, all 3 misses were "I couldn't find that", although the right passage was among the first 5. Milestone 4 changed the answer rules to reduce those.
-- **Read these numbers with care.** The documents are made up, and I chose the reranker on the same questions that score it. One question is worth about 0.01, so small differences mean little.
+The documents are fictional, and the reranker was chosen on the same questions, so small differences should not be over-read.
 
-What the columns mean:
+## Getting started
 
-- **Recall@k:** how often the right passage is among the first k results.
-- **MRR:** how near the top the first right passage is; 1.0 means always first.
-- **Correct answers:** the answer contains the expected facts and cites the right document.
-- **Correct refusals:** the app says it could not find the answer when the documents do not contain it, or when the person may not see it.
-
-## What it looks like
-
-Each answer can show how it was made:
-
-![The steps behind an answer, with the time and model of each](docs/how-an-answer-was-made.png)
-
-The admin page shows usage, waiting times and costs:
-
-![Questions, waiting times and costs over 7 days](docs/admin.png)
-
-## Put it online
-
-You need a Linux server with 8 GB of memory (Intel, AMD or ARM), [Docker](https://docs.docker.com/engine/install/), and a name that points to the server's address. [DuckDNS](https://www.duckdns.org) gives names away for free.
-
-1. Let ports 80 and 443 through the server's firewall. Some providers have a second firewall on their website.
-2. In the [Google Cloud console](https://console.cloud.google.com/auth), create an OAuth client of the type "Web application". Add `https://YOUR-NAME/api/auth/callback/google` as a redirect address, and publish the app so that everyone can sign in.
-3. Copy `.env.example` to `.env` and fill in everything, including the lines for a public server at the end.
-4. Start it. The first start takes several minutes.
+Requires [Docker](https://docs.docker.com/get-docker/) and a [Gemini API key](https://aistudio.google.com/apikey). The free tier is enough, but Google may use what you send on it to improve its products, so use only non-confidential documents.
 
 ```bash
-docker compose up --build --detach --wait
+cp .env.example .env            # fill in BETTER_AUTH_SECRET and GEMINI_API_KEY
+docker compose up --build
+```
+
+Open http://localhost:3000. The first start downloads about 1 GB of models. Then load the sample documents for "Try the demo", and make yourself an admin after signing up:
+
+```bash
 docker compose exec api python -m app.seed_demo
-docker compose exec api python -m app.make_admin you@gmail.com   # after you signed in once
+docker compose exec api python -m app.make_admin you@example.com
 ```
 
-The HTTPS certificate is fetched and renewed by itself. To update later, run `git pull` and the first command again. Everything comes back after the server restarts.
+[Running a public server, and backups](docs/operations.md) covers HTTPS, Google sign-in and restoring a backup.
 
-All uploads together can take up to 5 GB. `MAX_TOTAL_UPLOAD_MB` in `.env` changes that, and every other limit in `backend/app/config.py` can be changed the same way.
+## Roles
 
-## Backups
+| | Demo visitor | Member | Admin |
+|---|---|---|---|
+| Ask about the sample documents | Yes | No | No |
+| Upload and ask about their own PDFs | No | Yes | Yes |
+| Ask about shared documents | No | Yes | Yes |
+| Share a document with everyone | No | With approval | Yes |
+| See usage and costs | No | No | Yes |
+| Questions per day | 10 | 100 | 100 |
 
-`docker compose up` also starts a small service that saves the database and all PDFs to `backups/` every day and keeps the last 7. GitHub's checks delete all documents and restore them this way for every change.
+Admins can open a private document only while its owner is asking to share it.
 
-- **Copy the folder somewhere else too.** It is on the same disk as the originals.
-- **Keep it private.** It holds everyone's documents.
-- **Keep `BETTER_AUTH_SECRET` from `.env` as well.** It is not in the backup, and without it nobody can sign in after a restore on a new computer.
-
-```bash
-docker compose run --rm --no-deps backup once                 # back up now
-docker compose stop web api worker                            # to restore, first stop the app
-docker compose run --rm --no-deps backup restore 2026-12-27T100807Z   # a folder in backups/
-docker compose up --detach --wait
-docker compose exec api python -m app.reindex                 # rebuild the search index, no AI calls
-```
-
-The database from before the restore is kept under another name, so a wrong restore can be undone.
-
-## Develop
+## Development
 
 ```bash
 docker compose up -d postgres qdrant
+
 cd backend
 uv sync
 uv run alembic upgrade head
-uv run uvicorn app.main:app --reload   # the API
-uv run python -m app.worker            # in a second terminal: reads uploaded PDFs
-cd ../frontend && npm install
-set -a; . ../.env; set +a              # the website reads its settings from here
+uv run uvicorn app.main:app --reload    # API
+uv run python -m app.worker             # worker, in a second terminal
+
+cd frontend                             # in a third terminal
+npm install
+set -a; . ../.env; set +a
 npm run dev
 ```
 
 ```bash
 cd backend
-uv run pytest                                          # needs Postgres and Qdrant running
-uv run python ../evals/run.py                          # search scores, no API key needed
-uv run python ../evals/run.py --answers reranked       # also ask every question
-uv run python ../sample_docs/generate.py               # rewrite the look-alike documents
-uv run python ../sample_docs/build.py                  # rebuild the sample PDFs
+uv run pytest                                      # needs Postgres and Qdrant
+uv run python ../evals/run.py                      # search scores, no API key needed
+uv run python ../evals/run.py --answers reranked   # also generates and scores answers
 ```
+
+## Limitations
+
+- Time expressions such as "in 2024" are recognized in English only.
+- Contradictions are detected among the passages retrieved for a question, not across the whole library, and the model can miss one.
+- Password accounts are meant for local use: addresses are not verified and there is no password reset. A public server uses Google sign-in instead, which has not been tested with real credentials yet.
