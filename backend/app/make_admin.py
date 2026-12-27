@@ -1,7 +1,7 @@
 """Give someone the admin role: python -m app.make_admin person@example.com
 
-They must have signed in once. Email addresses are not verified yet, so make sure that the
-account really belongs to the person you mean.
+They must have signed in once. With password accounts, nobody checked that the address is theirs,
+so make sure that you mean the right person. Google accounts are checked by Google.
 """
 
 import sys

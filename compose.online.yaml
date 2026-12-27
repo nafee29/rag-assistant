@@ -1,0 +1,40 @@
+# What a public server needs on top of compose.yaml. See "Put it online" in README.md.
+# With COMPOSE_FILE=compose.yaml:compose.online.yaml in .env, every command uses both files.
+x-always-on: &always-on
+  restart: unless-stopped
+  # Without a limit, logs slowly fill the disk.
+  logging:
+    driver: json-file
+    options: { max-size: 10m, max-file: "3" }
+
+services:
+  caddy:
+    <<: *always-on
+    image: caddy:2-alpine
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN:?Add SITE_DOMAIN to .env. See .env.example.}
+    ports: ["80:80", "443:443", "443:443/udp"]
+    volumes: ["./ops/Caddyfile:/etc/caddy/Caddyfile:ro", "certificates:/data"]
+    depends_on:
+      web: { condition: service_healthy }
+
+  web:
+    <<: *always-on
+    environment:
+      BETTER_AUTH_URL: https://${SITE_DOMAIN}
+      # Required here: without Google, anyone could sign up with someone else's address.
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:?Add GOOGLE_CLIENT_ID to .env. See .env.example.}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:?Add GOOGLE_CLIENT_SECRET to .env. See .env.example.}
+
+  postgres:
+    <<: *always-on
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Add POSTGRES_PASSWORD to .env. See .env.example.}
+
+  qdrant: *always-on
+  api: *always-on
+  worker: *always-on
+  backup: *always-on
+
+volumes:
+  certificates:

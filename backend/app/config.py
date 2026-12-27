@@ -67,6 +67,8 @@ class Settings(BaseSettings):
     guest_questions_per_day: int = 10
     all_guests_questions_per_day: int = 100
     files_per_user: int = 50
+    # For everyone together, so that uploads cannot fill the disk.
+    max_total_upload_mb: int = 5000
 
 
 @lru_cache

@@ -60,14 +60,16 @@ jobs:
       - run: npm run typecheck
 
   # Proves that "docker compose up" works from a fresh copy of the repository.
+  # On ARM, because cheap and free servers often are. The other jobs run on Intel or AMD.
   containers:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04-arm
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - run: |
           cp .env.example .env
           sed -i "s|^BETTER_AUTH_SECRET=.*|BETTER_AUTH_SECRET=$(openssl rand -base64 32)|" .env
+          echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)" >> .env
       - run: docker compose up --build --detach --wait --wait-timeout 420
       - name: Strangers are refused, and a demo visitor gets in
         run: |
@@ -92,5 +94,24 @@ jobs:
           docker compose exec -T api python -m app.reindex
           test "$before" -gt 0 && test "$(psql "select count(*) from documents")" = "$before"
           docker compose exec -T api head -c 4 "/srv/storage/$file" | grep PDF
+      - name: The public setup answers over HTTPS, without passwords
+        run: |
+          # For "localhost", Caddy makes its own certificate, so curl must not check it.
+          cat >> .env <<'END'
+          COMPOSE_FILE=compose.yaml:compose.online.yaml
+          SITE_DOMAIN=localhost
+          GOOGLE_CLIENT_ID=test
+          GOOGLE_CLIENT_SECRET=test
+          END
+          docker compose up --detach --wait
+          site=https://localhost
+          post() { curl -sk -X POST -H "origin: $site" -H 'content-type: application/json' "$@"; }
+          curl -sk --retry 10 --retry-all-errors -D - -o /dev/null $site | grep -i strict-transport
+          test "$(curl -s -o /dev/null -w '%{redirect_url}' http://localhost)" = "$site/"
+          post --fail -c jar2 -d '{}' $site/api/auth/sign-in/anonymous
+          curl --fail -sk -b jar2 $site/api/documents | grep '"visibility":"demo"'
+          post -d '{"provider":"google"}' $site/api/auth/sign-in/social | grep accounts.google.com
+          test "$(post -o /dev/null -w '%{http_code}' $site/api/auth/sign-up/email \
+            -d '{"email":"a@example.com","password":"long enough 1","name":"a"}')" = 400
       - if: failure()
         run: docker compose logs --tail 80
