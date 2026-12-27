@@ -4,16 +4,16 @@ import logging
 import uuid
 from collections.abc import Iterator
 from contextlib import asynccontextmanager
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 from typing import Annotated
 
 from fastapi import FastAPI, Form, HTTPException, Response, UploadFile
 from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
-from sqlalchemy import func, select, text
+from sqlalchemy import func, or_, select, text
 from sqlalchemy.orm import selectinload
 
-from app import index, limits, rerank, storage
+from app import admin, index, limits, rerank, storage
 from app.answer import Token, answer
 from app.auth import CurrentUser, Db, SignedUpUser
 from app.config import get_settings
@@ -28,7 +28,7 @@ from app.models import (
     User,
     Visibility,
 )
-from app.search import Passage, editable_by, readable_by
+from app.search import Passage, editable_by, readable_by, viewable_by
 from app.worker import enqueue, jobs
 
 log = logging.getLogger(__name__)
@@ -45,6 +45,7 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(title="RAG Assistant", lifespan=lifespan)
+app.include_router(admin.router)
 
 
 class VersionOut(BaseModel):
@@ -68,6 +69,7 @@ class DocumentOut(BaseModel):
     title: str
     visibility: str
     can_edit: bool
+    share_requested: bool
     versions: list[VersionOut]
 
 
@@ -80,6 +82,7 @@ def document_out(document: Document, user: User) -> DocumentOut:
         title=document.title,
         visibility=document.visibility,
         can_edit=can_edit,
+        share_requested=document.share_requested_at is not None,
         versions=[VersionOut.model_validate(v) for v in document.versions],
     )
 
@@ -166,6 +169,9 @@ def upload_document(
         )
         if document is None:
             raise HTTPException(404, "Document not found")
+        _check_shared_edit(document, user)
+        # An admin must decide about the files they looked at, not about later ones.
+        document.share_requested_at = None
     else:
         document = Document(
             owner_id=user.id,
@@ -208,6 +214,42 @@ def delete_document(document_id: uuid.UUID, db: Db, user: SignedUpUser) -> None:
         storage.delete(version_id)
 
 
+def _check_shared_edit(document: Document, user: User) -> None:
+    """What everyone reads was approved by an admin, so only an admin can change it."""
+    if document.visibility == Visibility.SHARED and user.role != Role.ADMIN:
+        raise HTTPException(
+            403, "This document is shared with everyone. Stop sharing it first, then change it."
+        )
+
+
+class SharingIn(BaseModel):
+    shared: bool
+
+
+@app.put("/documents/{document_id}/sharing")
+def set_sharing(document_id: uuid.UUID, body: SharingIn, db: Db, user: SignedUpUser) -> DocumentOut:
+    """Share with everyone, or stop. When a member asks to share, an admin decides."""
+    may_change = editable_by(user)
+    if user.role == Role.ADMIN:
+        may_change = or_(may_change, Document.share_requested_at.is_not(None))
+    # The lock keeps a new upload from slipping in while an admin approves.
+    document = db.scalar(
+        select(Document).where(Document.id == document_id, may_change).with_for_update()
+    )
+    if document is None or document.visibility == Visibility.DEMO:
+        raise HTTPException(404, "Document not found. The request may have been withdrawn.")
+    if body.shared and document.visibility != Visibility.SHARED and user.role != Role.ADMIN:
+        document.share_requested_at = document.share_requested_at or datetime.now(UTC)
+        db.commit()
+        return document_out(document, user)
+    document.visibility = Visibility.SHARED if body.shared else Visibility.PRIVATE
+    document.share_requested_at = None
+    # Postgres first: it has the last word on who may read what.
+    db.commit()
+    index.set_visibility(document.id, document.visibility)
+    return document_out(document, user)
+
+
 class VersionIn(BaseModel):
     effective_from: date | None
 
@@ -224,6 +266,7 @@ def update_version(
     )
     if version is None:
         raise HTTPException(404, "Version not found")
+    _check_shared_edit(version.document, user)
     version.effective_from = body.effective_from
     db.commit()
     return VersionOut.model_validate(version)
@@ -234,7 +277,7 @@ def get_file(version_id: uuid.UUID, db: Db, user: CurrentUser) -> FileResponse:
     version = db.scalar(
         select(DocumentVersion)
         .join(DocumentVersion.document)
-        .where(DocumentVersion.id == version_id, readable_by(user))
+        .where(DocumentVersion.id == version_id, viewable_by(user))
     )
     if version is None:
         raise HTTPException(404, "File not found")
@@ -278,6 +321,7 @@ def chat(body: ChatIn, db: Db, user: CurrentUser) -> StreamingResponse:
                         model=item.model,
                         refused=item.refused,
                         warning=item.warning,
+                        trace=item.trace,
                         citations=[_citation(n, p) for n, p in item.citations.items()],
                     )
         except (AllModelsFailed, ModelError):

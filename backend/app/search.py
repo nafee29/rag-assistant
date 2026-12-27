@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session, selectinload
 from app import index, llm, rerank, timeline
 from app.config import get_settings
 from app.models import Chunk, Document, DocumentVersion, Role, User, Visibility
+from app.trace import Trace, model_details
 from app.usage import record_usage
 
 
@@ -75,16 +76,33 @@ def editable_by(user: User):
     return Document.owner_id == user.id
 
 
-def search(db: Session, user: User, question: str, limit: int | None = None) -> list[Passage]:
+def viewable_by(user: User):
+    """What may be opened. An admin must see a file before deciding to share it, but it stays out
+    of the admin's list and search until then."""
+    if user.role == Role.ADMIN:
+        return or_(readable_by(user), Document.share_requested_at.is_not(None))
+    return readable_by(user)
+
+
+def search(
+    db: Session, user: User, question: str, limit: int | None = None, trace: Trace | None = None
+) -> list[Passage]:
     settings = get_settings()
     limit = limit or settings.context_chunks
-    vector, usage = llm.embed_query(question)
+    trace = trace or Trace()
+    with trace.step("understand") as step:
+        vector, usage = llm.embed_query(question)
+        step.update(model_details(usage))
     record_usage(db, user.id, "embed_query", usage)
     candidates = settings.search_candidates if settings.reranker_model else limit
-    versions = _older_versions(db, user, question)
-    found = _load(db, user, _candidates(user, question, vector, candidates, versions), versions)
+    with trace.step("search") as step:
+        versions = _older_versions(db, user, question)
+        found = _load(db, user, _candidates(user, question, vector, candidates, versions), versions)
+        step["passages"] = len(found)
     if settings.reranker_model:
-        scores = rerank.score(question, [f"{p.title}\n{p.heading_path}\n{p.text}" for p in found])
+        with trace.step("rerank"):
+            texts = [f"{p.title}\n{p.heading_path}\n{p.text}" for p in found]
+            scores = rerank.score(question, texts)
         for passage, score in zip(found, scores, strict=True):
             passage.score = score
         found.sort(key=lambda p: p.score, reverse=True)

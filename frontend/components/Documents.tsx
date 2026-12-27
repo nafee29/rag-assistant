@@ -5,6 +5,8 @@ import {
   deleteDocument,
   listDocuments,
   setEffectiveDate,
+  setSharing,
+  shareRequests,
   uploadDocument,
   type Doc,
   type Person,
@@ -26,16 +28,18 @@ export function Documents({ person }: { person: Person }) {
   const [docs, setDocs] = useState<Doc[] | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [share, setShare] = useState(false);
+  const [waiting, setWaiting] = useState(0);
   const picker = useRef<HTMLInputElement>(null);
   const target = useRef<string | undefined>(undefined);
 
   const refresh = useCallback(async () => {
     try {
       setDocs(await listDocuments());
+      if (person.role === "admin") setWaiting((await shareRequests()).length);
     } catch {
       setNotice("Can't reach the server.");
     }
-  }, []);
+  }, [person.role]);
 
   useEffect(() => {
     void refresh();
@@ -70,6 +74,20 @@ export function Documents({ person }: { person: Person }) {
     if (!window.confirm(`Delete "${doc.title}" and all its versions?`)) return;
     try {
       await deleteDocument(doc.id);
+    } catch (error) {
+      setNotice((error as Error).message);
+    }
+    await refresh();
+  }
+
+  async function changeSharing(doc: Doc, shared: boolean) {
+    const question =
+      person.role === "admin"
+        ? `Share "${doc.title}" with everyone who has an account?`
+        : `Ask an admin to share "${doc.title}" with everyone who has an account? The admin will read it first.`;
+    if (shared && !window.confirm(question)) return;
+    try {
+      await setSharing(doc.id, shared);
     } catch (error) {
       setNotice((error as Error).message);
     }
@@ -135,16 +153,36 @@ export function Documents({ person }: { person: Person }) {
                 {doc.title}
               </p>
               <p className={`text-xs ${latest.status === "failed" ? "text-warn" : "text-muted"}`}>
-                {doc.visibility === "shared" && "Shared · "}Version {latest.number} · {latest.error ?? STATUS[latest.status]}
+                {doc.visibility === "shared" && "Shared · "}
+                {doc.share_requested && "Waiting for an admin · "}Version {latest.number} · {latest.error ?? STATUS[latest.status]}
                 {latest.status === "ready" &&
                   ` · ${latest.page_count} ${latest.page_count === 1 ? "page" : "pages"}`}
               </p>
-              <Versions doc={doc} onChange={refresh} onError={setNotice} />
+              <Versions
+                doc={doc}
+                canDate={doc.can_edit && (doc.visibility !== "shared" || person.role === "admin")}
+                onChange={refresh} onError={setNotice} />
               {doc.can_edit && (
-                <div className="mt-1 flex gap-3 text-xs text-brand">
-                  <button className="hover:underline" onClick={() => pick(doc.id)}>
-                    Add new version
-                  </button>
+                <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-brand">
+                  {(doc.visibility !== "shared" || person.role === "admin") && (
+                    <button className="hover:underline" onClick={() => pick(doc.id)}>
+                      Add new version
+                    </button>
+                  )}
+                  {doc.visibility !== "demo" && (
+                    <button
+                      className="hover:underline"
+                      onClick={() =>
+                        changeSharing(doc, doc.visibility === "private" && !doc.share_requested)
+                      }
+                    >
+                      {doc.share_requested
+                        ? "Withdraw request"
+                        : doc.visibility === "shared"
+                          ? "Stop sharing"
+                          : "Share"}
+                    </button>
+                  )}
                   <button className="hover:underline" onClick={() => remove(doc)}>
                     Delete
                   </button>
@@ -158,6 +196,11 @@ export function Documents({ person }: { person: Person }) {
         <span className="truncate text-muted" title={guest ? undefined : person.email}>
           {guest ? "Demo visitor" : person.email}
         </span>
+        {person.role === "admin" && (
+          <a href="/admin" className="shrink-0 text-brand hover:underline">
+            Admin{waiting > 0 && ` (${waiting})`}
+          </a>
+        )}
         <button onClick={leave} className="shrink-0 text-brand hover:underline">
           {guest ? "Leave demo" : "Sign out"}
         </button>
@@ -169,10 +212,12 @@ export function Documents({ person }: { person: Person }) {
 /** When each version applied. Questions about the past use these dates. */
 function Versions({
   doc,
+  canDate,
   onChange,
   onError,
 }: {
   doc: Doc;
+  canDate: boolean;
   onChange: () => Promise<void>;
   onError: (message: string) => void;
 }) {
@@ -187,7 +232,7 @@ function Versions({
         {ready.map((v) => (
           <li key={v.id} className="flex items-center justify-between gap-2">
             <span>Version {v.number} applies from</span>
-            {doc.can_edit ? (
+            {canDate ? (
               <input
                 type="date"
                 aria-label={`Date version ${v.number} applies from`}
