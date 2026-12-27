@@ -108,18 +108,22 @@ def _sse_json(response: httpx.Response) -> Iterator[dict]:
             yield json.loads(line[6:])
 
 
-def _gemini_stream(name: str, system: str, turns: list[Turn], usage: Usage) -> Iterator[str]:
+def _gemini_stream(
+    name: str, system: str, turns: list[Turn], usage: Usage, thinking: str, patience: float
+) -> Iterator[str]:
     body = {
         "systemInstruction": {"parts": [{"text": system}]},
         "contents": [
             {"role": "model" if t.role == "assistant" else "user", "parts": [{"text": t.content}]}
             for t in turns
         ],
-        "generationConfig": {"thinkingConfig": {"thinkingLevel": "low"}},
+        "generationConfig": {"thinkingConfig": {"thinkingLevel": thinking}},
     }
     url = f"{GEMINI_URL}/models/{name}:streamGenerateContent?alt=sse"
-    with _http.stream("POST", url, json=body, headers=_gemini_key(), timeout=_timeout()) as r:
-        _raise_for_status(r)
+    with _http.stream(
+        "POST", url, json=body, headers=_gemini_key(), timeout=_timeout(patience)
+    ) as r:
+        _started(r)
         for event in _sse_json(r):
             meta = event.get("usageMetadata", {})
             usage.input_tokens = meta.get("promptTokenCount", usage.input_tokens)
@@ -133,22 +137,22 @@ def _gemini_stream(name: str, system: str, turns: list[Turn], usage: Usage) -> I
                         yield part["text"]
 
 
-def _groq_stream(name: str, system: str, turns: list[Turn], usage: Usage) -> Iterator[str]:
+def _groq_stream(
+    name: str, system: str, turns: list[Turn], usage: Usage, thinking: str, patience: float
+) -> Iterator[str]:
     key = get_settings().groq_api_key.get_secret_value()
-    if not key:
-        raise ModelError("GROQ_API_KEY is not set")
     body = {
         "model": name,
         "messages": [{"role": "system", "content": system}]
         + [{"role": t.role, "content": t.content} for t in turns],
         "stream": True,
         "stream_options": {"include_usage": True},
-        "reasoning_effort": "low",
+        "reasoning_effort": "low",  # Its lowest setting, whatever `thinking` says.
     }
     headers = {"Authorization": f"Bearer {key}"}
     url = f"{GROQ_URL}/chat/completions"
-    with _http.stream("POST", url, json=body, headers=headers, timeout=_timeout()) as r:
-        _raise_for_status(r)
+    with _http.stream("POST", url, json=body, headers=headers, timeout=_timeout(patience)) as r:
+        _started(r)
         for event in _sse_json(r):
             if event.get("usage"):
                 usage.input_tokens = event["usage"]["prompt_tokens"]
@@ -161,9 +165,14 @@ def _groq_stream(name: str, system: str, turns: list[Turn], usage: Usage) -> Ite
 _PROVIDERS = {"gemini": _gemini_stream, "groq": _groq_stream}
 
 
-def _timeout() -> httpx.Timeout:
-    # The read timeout limits the wait for the first word, and any later silence.
-    return httpx.Timeout(10, connect=5, read=get_settings().first_token_timeout_s)
+def _timeout(patience: float) -> httpx.Timeout:
+    return httpx.Timeout(10, connect=5, read=patience)
+
+
+def _started(response: httpx.Response) -> None:
+    """Once a model responds, a pause must not cut its answer off: nobody can take over then."""
+    _raise_for_status(response)
+    response.request.extensions["timeout"]["read"] = get_settings().last_model_timeout_s
 
 
 def _raise_for_status(response: httpx.Response) -> None:
@@ -172,11 +181,14 @@ def _raise_for_status(response: httpx.Response) -> None:
         raise ModelError(f"HTTP {response.status_code}: {response.text[:200]}")
 
 
-def stream(models: list[str], system: str, turns: list[Turn]) -> Reply:
+def stream(models: list[str], system: str, turns: list[Turn], thinking: str = "low") -> Reply:
     """Start an answer with the first model that responds.
 
     Models are only switched before the first word, so one answer never mixes two models.
     """
+    settings = get_settings()
+    if not settings.groq_api_key.get_secret_value():
+        models = [m for m in models if not m.startswith("groq/")]
     # If everything is cooling down, trying again beats refusing outright.
     candidates = [m for m in models if not _cooldown.active(m)] or models
     failed: list[str] = []
@@ -184,7 +196,9 @@ def stream(models: list[str], system: str, turns: list[Turn]) -> Reply:
         provider, name = model.split("/", 1)
         usage = Usage(model)
         started = time.monotonic()
-        words = _PROVIDERS[provider](name, system, turns, usage)
+        last = model == candidates[-1]
+        patience = settings.last_model_timeout_s if last else settings.first_token_timeout_s
+        words = _PROVIDERS[provider](name, system, turns, usage, thinking, patience)
         try:
             first = next(words)
         except (ModelError, httpx.HTTPError, StopIteration) as error:
@@ -203,8 +217,10 @@ def _rest(first: str, words: Iterator[str], usage: Usage, started: float) -> Ite
     usage.latency_ms = int((time.monotonic() - started) * 1000)
 
 
-def complete(models: list[str], system: str, prompt: str) -> tuple[str, Usage]:
-    reply = stream(models, system, [Turn("user", prompt)])
+def complete(
+    models: list[str], system: str, prompt: str, thinking: str = "low"
+) -> tuple[str, Usage]:
+    reply = stream(models, system, [Turn("user", prompt)], thinking)
     return "".join(reply.chunks), reply.usage
 
 

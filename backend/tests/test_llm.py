@@ -2,6 +2,7 @@ import json
 
 import httpx
 import pytest
+from pydantic import SecretStr
 
 from app import llm
 
@@ -69,6 +70,38 @@ def test_slow_model_is_replaced(serve):
 
     serve(handler)
     assert ask()[1] == "gemini/small"
+
+
+def test_only_the_last_model_gets_a_long_wait(monkeypatch):
+    settings = llm.get_settings()
+    waits = []
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        waits.append(request.extensions["timeout"]["read"])
+        raise httpx.ReadTimeout("silence")
+
+    monkeypatch.setattr(llm, "_http", httpx.Client(transport=httpx.MockTransport(handle)))
+    short, long = settings.first_token_timeout_s, settings.last_model_timeout_s
+    for key, expected in (("test", [short, short, long]), ("", [short, long])):
+        monkeypatch.setattr(llm, "_cooldown", llm._Cooldown())
+        monkeypatch.setattr(settings, "groq_api_key", SecretStr(key))
+        waits.clear()
+        with pytest.raises(llm.AllModelsFailed):
+            ask()
+        assert waits == expected
+
+
+def test_a_pause_after_the_first_word_gets_a_long_wait(monkeypatch):
+    seen = []
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return gemini_reply("Hel", "lo")
+
+    monkeypatch.setattr(llm, "_cooldown", llm._Cooldown())
+    monkeypatch.setattr(llm, "_http", httpx.Client(transport=httpx.MockTransport(handle)))
+    assert ask()[0] == "Hello"
+    assert seen[0].extensions["timeout"]["read"] == llm.get_settings().last_model_timeout_s
 
 
 def test_pauses_grow_until_the_model_works_again(monkeypatch):
