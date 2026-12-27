@@ -26,7 +26,14 @@ export type Citation = {
 export type ChatEvent =
   | { type: "start"; conversation_id: string }
   | { type: "token"; text: string }
-  | { type: "done"; text: string; model: string | null; refused: boolean; citations: Citation[] }
+  | {
+      type: "done";
+      text: string;
+      model: string | null;
+      refused: boolean;
+      warning: string | null;
+      citations: Citation[];
+    }
   | { type: "error"; message: string };
 
 async function check(response: Response): Promise<Response> {

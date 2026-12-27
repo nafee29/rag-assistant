@@ -224,6 +224,7 @@ def chat(body: ChatIn, db: Db, user: CurrentUser) -> StreamingResponse:
                         text=item.text,
                         model=item.model,
                         refused=item.refused,
+                        warning=item.warning,
                         citations=[_citation(n, p) for n, p in item.citations.items()],
                     )
         except (AllModelsFailed, ModelError):
