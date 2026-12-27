@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Logo } from "@/components/Logo";
 import { authClient } from "@/lib/auth-client";
 
 const FIELD = "mt-1 w-full rounded-md border border-line bg-white px-3 py-2";
@@ -31,6 +32,7 @@ export function Welcome() {
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center px-6 py-10">
+      <Logo className="mb-4 -ml-2 size-24" />
       <h1 className="text-2xl font-semibold">Ask your documents</h1>
       <p className="mt-2 text-muted">
         Upload PDFs, ask questions, and see the exact passage behind every answer.
