@@ -1,0 +1,52 @@
+from functools import lru_cache
+from pathlib import Path
+
+from pydantic import SecretStr
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=(ROOT / ".env", ".env"), extra="ignore")
+
+    app_env: str = "development"
+    database_url: str = "postgresql+psycopg://postgres:postgres@localhost:5432/postgres"
+    qdrant_url: str = "http://localhost:6333"
+    qdrant_api_key: SecretStr | None = None
+    qdrant_collection: str = "chunks"
+    storage_dir: Path = ROOT / "storage"
+
+    gemini_api_key: SecretStr = SecretStr("")
+    groq_api_key: SecretStr = SecretStr("")
+
+    # Models live in settings, not code: providers retire them without much warning.
+    # Tried in order until one answers.
+    answer_models: list[str] = [
+        "gemini/gemini-3.8-flash",
+        "gemini/gemini-3.5-flash-lite",
+        "groq/openai/gpt-oss-120b",
+    ]
+    rewrite_models: list[str] = ["gemini/gemini-3.5-flash-lite", "groq/openai/gpt-oss-120b"]
+    first_token_timeout_s: float = 8.0
+    model_cooldown_s: float = 60.0
+
+    embedding_model: str = "gemini-embedding-2"
+    embedding_dimensions: int = 1536
+    embedding_batch_size: int = 50
+
+    max_upload_mb: int = 25
+    max_pages: int = 300
+    parse_timeout_s: float = 120.0
+    # Chunks stay well under 512 tokens so a cross-encoder reranker can read
+    # the question and the whole chunk together.
+    chunk_max_tokens: int = 400
+    chunk_tokenizer: str = "cross-encoder/ms-marco-MiniLM-L-6-v2"
+
+    context_chunks: int = 6
+    max_question_chars: int = 2000
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

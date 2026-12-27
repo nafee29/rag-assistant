@@ -1,0 +1,55 @@
+# Start everything: docker compose up --build
+# Ports are only open to this computer, because login is not built yet.
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_PASSWORD: postgres
+    ports: ["127.0.0.1:5432:5432"]
+    volumes: ["postgres:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 3s
+      retries: 20
+
+  qdrant:
+    image: qdrant/qdrant:v1.20.0
+    ports: ["127.0.0.1:6333:6333"]
+    volumes: ["qdrant:/qdrant/storage"]
+
+  api: &backend
+    build: ./backend
+    command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://postgres:postgres@postgres:5432/postgres
+      QDRANT_URL: http://qdrant:6333
+      STORAGE_DIR: /srv/storage
+    ports: ["127.0.0.1:8000:8000"]
+    volumes: ["storage:/srv/storage", "models:/home/app/.cache"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      qdrant: { condition: service_started }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8000/health')"]
+      interval: 5s
+      retries: 30
+
+  worker:
+    <<: *backend
+    command: python -m app.worker
+    ports: []
+    depends_on:
+      api: { condition: service_healthy }
+    healthcheck: { disable: true }
+
+  web:
+    build: ./frontend
+    ports: ["127.0.0.1:3000:3000"]
+    depends_on: [api]
+
+volumes:
+  postgres:
+  qdrant:
+  storage:
+  models:

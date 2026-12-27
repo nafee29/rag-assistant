@@ -1,0 +1,29 @@
+{
+  "name": "Vector only",
+  "questions": 42,
+  "search": {
+    "recall_at_1": 0.958,
+    "recall_at_5": 1.0,
+    "mrr": 0.986,
+    "leaked_passages": 0,
+    "recall_at_1_by_type": {
+      "fact": 1.0,
+      "code": 1.0,
+      "table": 1.0,
+      "scan": 1.0,
+      "multi": 0.25
+    },
+    "missed_at_5": []
+  },
+  "answers": {
+    "correct_answers": 0.972,
+    "correct_refusals": 1.0,
+    "p95_seconds": 2.8,
+    "models": {
+      "gemini/gemini-3.5-flash-lite": 42
+    },
+    "wrong": [
+      "code-04: I couldn't find that in the documents."
+    ]
+  }
+}

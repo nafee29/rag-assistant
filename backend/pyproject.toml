@@ -1,0 +1,61 @@
+[project]
+name = "rag-assistant"
+version = "0.1.0"
+description = "Production-ready RAG chatbot with citations, document versions and permissions"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "alembic>=1.16",
+    "docling>=2.150",
+    "docling-core[chunking]>=2.110",
+    "fastapi>=0.120",
+    "httpx>=0.28",
+    "onnxruntime>=1.20",
+    "procrastinate>=3.12",
+    "psycopg[binary,pool]>=3.2",
+    "pydantic-settings>=2.10",
+    "pypdfium2>=4.30",
+    "python-multipart>=0.0.20",
+    "qdrant-client>=1.21",
+    "rapidocr>=3.3",
+    "sqlalchemy>=2.0.40",
+    "torch",
+    "torchvision",
+    "uvicorn[standard]>=0.35",
+]
+
+[dependency-groups]
+dev = ["mypy>=1.17", "pytest>=8.4", "reportlab>=4.4", "ruff>=0.12"]
+
+[tool.uv]
+package = false
+
+# The CPU build of PyTorch: the default Linux build adds several GB of GPU libraries.
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+torchvision = { index = "pytorch-cpu" }
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "S"]
+ignore = ["B008"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101", "S106"]
+"alembic/*" = ["E501"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.mypy]
+python_version = "3.12"
+ignore_missing_imports = true
+check_untyped_defs = true
