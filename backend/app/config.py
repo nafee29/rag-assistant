@@ -10,12 +10,17 @@ ROOT = Path(__file__).resolve().parents[2]
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=(ROOT / ".env", ".env"), extra="ignore")
 
-    app_env: str = "development"
+    # The website signs people in. Its keys are fetched from auth_url; the other two must
+    # match what it writes into each token.
+    auth_url: str = "http://localhost:3000"
+    auth_issuer: str = "rag-assistant-web"
+    auth_audience: str = "rag-assistant-api"
     database_url: str = "postgresql+psycopg://postgres:postgres@localhost:5432/postgres"
     qdrant_url: str = "http://localhost:6333"
     qdrant_api_key: SecretStr | None = None
     qdrant_collection: str = "chunks"
     storage_dir: Path = ROOT / "storage"
+    sample_docs_dir: Path = ROOT / "sample_docs"
 
     gemini_api_key: SecretStr = SecretStr("")
     groq_api_key: SecretStr = SecretStr("")
@@ -51,6 +56,11 @@ class Settings(BaseSettings):
     # Empty turns reranking off.
     reranker_model: str = "Alibaba-NLP/gte-reranker-modernbert-base"
     max_question_chars: int = 2000
+
+    questions_per_day: int = 100
+    guest_questions_per_day: int = 10
+    all_guests_questions_per_day: int = 100
+    files_per_user: int = 50
 
 
 @lru_cache

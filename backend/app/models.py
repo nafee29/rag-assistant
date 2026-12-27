@@ -40,12 +40,27 @@ class Status(enum.StrEnum):
     FAILED = "failed"
 
 
+class Role(enum.StrEnum):
+    GUEST = "guest"  # Tried the demo without an account. Sees only demo documents.
+    MEMBER = "member"
+    ADMIN = "admin"  # Can also share documents with every member.
+
+
+class Visibility(enum.StrEnum):
+    PRIVATE = "private"  # Only the owner.
+    SHARED = "shared"  # Every member and admin.
+    DEMO = "demo"  # Only guests, so sample documents never mix with real ones.
+
+
 class User(Base):
+    """The website creates accounts. This row appears the first time a person uses the API."""
+
     __tablename__ = "users"
+    __table_args__ = (CheckConstraint("role in ('guest', 'member', 'admin')"),)
 
     id: Mapped[uuid.UUID] = pk()
-    email: Mapped[str] = mapped_column(String(320), unique=True)
-    role: Mapped[str] = mapped_column(String(20), default="member")
+    email: Mapped[str] = mapped_column(String(320), index=True)
+    role: Mapped[str] = mapped_column(String(20), default=Role.MEMBER)
     created_at: Mapped[datetime] = created()
 
 
@@ -53,14 +68,14 @@ class Document(Base):
     """A document as people think of it, such as "Leave policy". Its text lives in versions."""
 
     __tablename__ = "documents"
-    __table_args__ = (CheckConstraint("visibility in ('private', 'public')"),)
+    __table_args__ = (CheckConstraint("visibility in ('private', 'shared', 'demo')"),)
 
     id: Mapped[uuid.UUID] = pk()
     owner_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("users.id", ondelete="CASCADE"), index=True
     )
     title: Mapped[str] = mapped_column(String(200))
-    visibility: Mapped[str] = mapped_column(String(20), default="private")
+    visibility: Mapped[str] = mapped_column(String(20), default=Visibility.PRIVATE)
     created_at: Mapped[datetime] = created()
     versions: Mapped[list["DocumentVersion"]] = relationship(
         back_populates="document",

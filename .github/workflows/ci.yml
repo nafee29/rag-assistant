@@ -65,8 +65,17 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - run: cp .env.example .env
+      - run: |
+          cp .env.example .env
+          sed -i "s|^BETTER_AUTH_SECRET=.*|BETTER_AUTH_SECRET=$(openssl rand -base64 32)|" .env
       - run: docker compose up --build --detach --wait --wait-timeout 420
-      - run: curl --fail --silent http://localhost:3000/api/health
+      - name: Strangers are refused, and a demo visitor gets in
+        run: |
+          site=http://localhost:3000
+          test "$(curl -s -o /dev/null -w '%{http_code}' $site/api/documents)" = 401
+          docker compose exec -T api python -m app.seed_demo
+          curl --fail -s -c jar -X POST $site/api/auth/sign-in/anonymous \
+            -H "origin: $site" -H 'content-type: application/json' -d '{}'
+          curl --fail -s -b jar $site/api/documents | grep '"visibility":"demo"'
       - if: failure()
         run: docker compose logs --tail 80

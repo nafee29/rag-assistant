@@ -73,7 +73,7 @@ def test_postgres_blocks_a_leak_from_the_search_index(db, make_user, add_version
 
 def test_public_documents_are_shared(db, make_user, add_version):
     ana, ben = make_user("ana"), make_user("ben")
-    add_version(ana, "Office opens at nine", visibility="public")
+    add_version(ana, "Office opens at nine", visibility="shared")
     assert texts(search(db, ben, "office opens")) == ["Office opens at nine"]
 
 

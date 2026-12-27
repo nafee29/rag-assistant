@@ -1,5 +1,6 @@
 # Start everything: docker compose up --build
-# Ports are only open to this computer, because login is not built yet.
+# Ports are only open to this computer. Before going online, put a web server with HTTPS in front
+# of `web`, set a real database password, and do not publish the other ports.
 services:
   postgres:
     image: postgres:17-alpine
@@ -25,8 +26,10 @@ services:
       DATABASE_URL: postgresql+psycopg://postgres:postgres@postgres:5432/postgres
       QDRANT_URL: http://qdrant:6333
       STORAGE_DIR: /srv/storage
+      SAMPLE_DOCS_DIR: /srv/sample_docs
+      AUTH_URL: http://web:3000
     ports: ["127.0.0.1:8000:8000"]
-    volumes: ["storage:/srv/storage", "models:/home/app/.cache"]
+    volumes: ["storage:/srv/storage", "models:/home/app/.cache", "./sample_docs:/srv/sample_docs:ro"]
     depends_on:
       postgres: { condition: service_healthy }
       qdrant: { condition: service_started }
@@ -46,8 +49,19 @@ services:
 
   web:
     build: ./frontend
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/postgres
+      API_URL: http://api:8000
+      BETTER_AUTH_URL: ${BETTER_AUTH_URL:-http://localhost:3000}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?Add BETTER_AUTH_SECRET to .env. See .env.example.}
     ports: ["127.0.0.1:3000:3000"]
-    depends_on: [api]
+    depends_on:
+      postgres: { condition: service_healthy }
+      api: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/api/health"]
+      interval: 5s
+      retries: 20
 
 volumes:
   postgres:

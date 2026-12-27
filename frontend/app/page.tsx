@@ -1,24 +1,21 @@
-"use client";
+import { headers } from "next/headers";
+import { Welcome } from "@/components/Welcome";
+import { Workspace } from "@/components/Workspace";
+import type { Person } from "@/lib/api";
+import { auth } from "@/lib/auth";
 
-import dynamic from "next/dynamic";
-import { useState } from "react";
-import { Chat } from "@/components/Chat";
-import { Documents } from "@/components/Documents";
-import type { Citation } from "@/lib/api";
-
-// The PDF viewer needs browser features, so it is never rendered on the server.
-const PdfPanel = dynamic(() => import("@/components/PdfPanel"), { ssr: false });
-
-export default function Home() {
-  const [source, setSource] = useState<Citation | null>(null);
-
-  return (
-    <div className="flex h-dvh flex-col md:flex-row">
-      <Documents />
-      <main className="min-h-0 min-w-0 flex-1">
-        <Chat onOpenSource={setSource} />
-      </main>
-      {source && <PdfPanel source={source} onClose={() => setSource(null)} />}
-    </div>
-  );
+export default async function Home() {
+  const request = await headers();
+  const session = await auth().api.getSession({ headers: request });
+  if (!session) return <Welcome />;
+  const { token } = await auth().api.getToken({ headers: request });
+  const reply = await fetch(`${process.env.API_URL ?? "http://localhost:8000"}/me`, {
+    headers: { authorization: `Bearer ${token}` },
+    cache: "no-store",
+  }).catch(() => null);
+  if (!reply?.ok) {
+    return <p className="p-8">The server is not ready yet. Please reload in a minute.</p>;
+  }
+  const { role } = (await reply.json()) as Pick<Person, "role">;
+  return <Workspace person={{ email: session.user.email, role }} />;
 }

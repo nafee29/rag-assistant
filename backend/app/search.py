@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from app import index, llm, rerank
 from app.config import get_settings
-from app.models import Chunk, Document, DocumentVersion, User
+from app.models import Chunk, Document, DocumentVersion, Role, User, Visibility
 from app.usage import record_usage
 
 
@@ -29,21 +29,29 @@ class Passage:
 
 def _access_filter(user: User) -> q.Filter:
     """Built only from the signed-in user, never from anything the user or a model wrote."""
-    return q.Filter(
-        must=[
-            q.FieldCondition(key="is_active", match=q.MatchValue(value=True)),
-            q.Filter(
-                should=[
-                    q.FieldCondition(key="owner_id", match=q.MatchValue(value=str(user.id))),
-                    q.FieldCondition(key="visibility", match=q.MatchValue(value="public")),
-                ]
-            ),
-        ]
-    )
+
+    def has(key: str, value: str | bool) -> q.FieldCondition:
+        return q.FieldCondition(key=key, match=q.MatchValue(value=value))
+
+    readable: list[q.Condition]
+    if user.role == Role.GUEST:
+        readable = [has("visibility", Visibility.DEMO)]
+    else:
+        readable = [has("owner_id", str(user.id)), has("visibility", Visibility.SHARED)]
+    return q.Filter(must=[has("is_active", True), q.Filter(should=readable)])
 
 
 def readable_by(user: User):
-    return or_(Document.owner_id == user.id, Document.visibility == "public")
+    if user.role == Role.GUEST:
+        return Document.visibility == Visibility.DEMO
+    return or_(Document.owner_id == user.id, Document.visibility == Visibility.SHARED)
+
+
+def editable_by(user: User):
+    """Admins look after every shared and demo document. Private ones stay their owner's."""
+    if user.role == Role.ADMIN:
+        return or_(Document.owner_id == user.id, Document.visibility != Visibility.PRIVATE)
+    return Document.owner_id == user.id
 
 
 def search(db: Session, user: User, question: str, limit: int | None = None) -> list[Passage]:

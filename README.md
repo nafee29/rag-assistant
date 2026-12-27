@@ -12,24 +12,42 @@ It works with any PDF. The sample documents are policies from a fictional compan
 | 2. Basic RAG: upload, chunking, vector search, cited answers | Done |
 | 3. Better search: BM25, rank fusion, reranking | Done |
 | 4. Trustworthy answers: tuned refusals, checked numbers | Done, answers still to be scored again |
-| 5. Login, roles and permissions | Next |
-| 6. Questions about past versions, contradiction detection | Planned |
+| 5. Login, roles, demo and daily limits | Done |
+| 6. Questions about past versions, contradiction detection | Next |
 | 7. Production finish: tracing, cost dashboard, backups | Planned |
 
-**Do not put this online yet.** There is no login until milestone 5, so everyone who can open the app shares one account. The app refuses to start with `APP_ENV` set to anything but `development`.
+**Before you put this online:** email addresses are not verified and there is no "forgot password" yet, because both need an email service. It also needs HTTPS, a real database password, and backups.
 
 ## Run it
 
 You need [Docker](https://docs.docker.com/get-docker/) and a [Gemini API key](https://aistudio.google.com/apikey).
 
 ```bash
-cp .env.example .env   # then add your GEMINI_API_KEY
+cp .env.example .env   # then fill in BETTER_AUTH_SECRET and GEMINI_API_KEY
 docker compose up --build
 ```
 
-Open http://localhost:3000 and upload something from `sample_docs/`. The first start and the first PDF take longer, because the models that run on your computer (about 1 GB) are downloaded once. The API needs about 1.5 GB of memory.
+Open http://localhost:3000, create an account, and upload something from `sample_docs/`. Two commands complete the setup:
+
+```bash
+docker compose exec api python -m app.seed_demo                    # documents for "Try the demo"
+docker compose exec api python -m app.make_admin you@example.com   # make yourself an admin
+```
+
+The first start and the first PDF take longer, because the models that run on your computer (about 1 GB) are downloaded once. The API needs about 1.5 GB of memory.
 
 On Gemini's free tier, Google may use what you send to improve its products. Only use public or made-up documents with it.
+
+## Who can do what
+
+| | Demo visitor | Member | Admin |
+|---|---|---|---|
+| Ask about the sample documents | Yes | No | No |
+| Upload and ask about their own PDFs | No | Yes | Yes |
+| Ask about documents shared with everyone | No | Yes | Yes |
+| Share documents with everyone, and manage them | No | No | Yes |
+| Read another person's private documents | No | No | No |
+| Questions a day | 10, and 100 for all visitors together | 100 | 100 |
 
 ## How it works
 
@@ -49,6 +67,7 @@ flowchart LR
 
 Choices worth knowing about:
 
+- **The website signs people in, and the API checks every request.** The website (Better Auth) keeps passwords and sessions. It gives the API a signed token that names the person and expires after 5 minutes. The API decides what each role may do.
 - **Access is checked twice.** Qdrant filters by owner, then Postgres checks again when it loads the text. A test removes the first check and confirms that nothing leaks.
 - **A new version goes live only when it is complete.** Until then, searches keep using the old one. Only chunks whose text or headings changed are embedded again.
 - **Models have backups.** If a model is silent for 8 seconds, overloaded or out of quota, the next one answers. This happens only before the first word, so an answer never mixes two models.
@@ -96,7 +115,9 @@ uv sync
 uv run alembic upgrade head
 uv run uvicorn app.main:app --reload   # the API
 uv run python -m app.worker            # in a second terminal: reads uploaded PDFs
-cd ../frontend && npm install && npm run dev
+cd ../frontend && npm install
+set -a; . ../.env; set +a              # the website reads its settings from here
+npm run dev
 ```
 
 ```bash
