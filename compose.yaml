@@ -34,6 +34,7 @@ services:
       test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8000/health')"]
       interval: 5s
       retries: 30
+      start_period: 300s  # The first start downloads the 600 MB reranking model.
 
   worker:
     <<: *backend

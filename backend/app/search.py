@@ -7,7 +7,7 @@ from qdrant_client import models as q
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
-from app import index, llm
+from app import index, llm, rerank
 from app.config import get_settings
 from app.models import Chunk, Document, DocumentVersion, User
 from app.usage import record_usage
@@ -47,21 +47,51 @@ def readable_by(user: User):
 
 
 def search(db: Session, user: User, question: str, limit: int | None = None) -> list[Passage]:
+    settings = get_settings()
+    limit = limit or settings.context_chunks
     vector, usage = llm.embed_query(question)
     record_usage(db, user.id, "embed_query", usage)
+    candidates = settings.search_candidates if settings.reranker_model else limit
+    found = _load(db, user, _candidates(user, question, vector, candidates))
+    if settings.reranker_model:
+        scores = rerank.score(question, [f"{p.title}\n{p.heading_path}\n{p.text}" for p in found])
+        for passage, score in zip(found, scores, strict=True):
+            passage.score = score
+        found.sort(key=lambda p: p.score, reverse=True)
+    return found[:limit]
+
+
+def _candidates(
+    user: User, question: str, vector: list[float], limit: int
+) -> dict[uuid.UUID, float]:
+    settings = get_settings()
+    access = _access_filter(user)
+    by_meaning = q.Prefetch(
+        query=vector, using="dense", filter=access, limit=settings.search_candidates
+    )
+    # BM25: rewards passages that share the question's exact words, above all rare ones such
+    # as "E-3107". Rarity is counted only over documents this user may read.
+    by_keyword = q.Prefetch(
+        query=q.TextQuery(text=question),
+        using="text",
+        filter=access,
+        params=q.SearchParams(idf=q.IdfCorpusParams(corpus=access)),
+        limit=settings.search_candidates,
+    )
     hits = (
         index.client()
         .query_points(
-            get_settings().qdrant_collection,
-            query=vector,
-            using="dense",
-            query_filter=_access_filter(user),
-            limit=limit or get_settings().context_chunks,
+            settings.qdrant_collection,
+            prefetch=[by_meaning, by_keyword] if settings.keyword_search else [by_meaning],
+            # Reciprocal rank fusion joins the lists by position, because the two kinds of
+            # score cannot be compared.
+            query=q.FusionQuery(fusion=q.Fusion.RRF),
+            limit=limit,
             with_payload=False,
         )
         .points
     )
-    return _load(db, user, {uuid.UUID(str(h.id)): h.score for h in hits})
+    return {uuid.UUID(str(h.id)): h.score for h in hits}
 
 
 def _load(db: Session, user: User, scores: dict[uuid.UUID, float]) -> list[Passage]:
