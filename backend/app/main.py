@@ -13,14 +13,22 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from sqlalchemy import func, select, text
 from sqlalchemy.orm import selectinload
 
-from app import index, rerank, storage
+from app import index, limits, rerank, storage
 from app.answer import Token, answer
-from app.auth import CurrentUser, Db, check_environment
+from app.auth import CurrentUser, Db, SignedUpUser
 from app.config import get_settings
 from app.ingest.validate import RejectedFile, read_pdf, safe_filename, title_from
 from app.llm import AllModelsFailed, ModelError
-from app.models import Conversation, Document, DocumentVersion, Status
-from app.search import Passage, readable_by
+from app.models import (
+    Conversation,
+    Document,
+    DocumentVersion,
+    Role,
+    Status,
+    User,
+    Visibility,
+)
+from app.search import Passage, editable_by, readable_by
 from app.worker import enqueue, jobs
 
 log = logging.getLogger(__name__)
@@ -29,7 +37,6 @@ settings = get_settings()
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    check_environment()
     index.ensure_collection()
     if settings.reranker_model:
         rerank.load()  # Otherwise the first question would wait for it.
@@ -59,7 +66,21 @@ class DocumentOut(BaseModel):
     id: uuid.UUID
     title: str
     visibility: str
+    can_edit: bool
     versions: list[VersionOut]
+
+
+def document_out(document: Document, user: User) -> DocumentOut:
+    can_edit = document.owner_id == user.id or (
+        user.role == Role.ADMIN and document.visibility != Visibility.PRIVATE
+    )
+    return DocumentOut(
+        id=document.id,
+        title=document.title,
+        visibility=document.visibility,
+        can_edit=can_edit,
+        versions=[VersionOut.model_validate(v) for v in document.versions],
+    )
 
 
 class UploadOut(BaseModel):
@@ -84,6 +105,11 @@ def health(db: Db) -> dict[str, str]:
     return {"status": "ok"}
 
 
+@app.get("/me")
+def me(user: CurrentUser) -> dict[str, str]:
+    return {"role": user.role}
+
+
 @app.get("/documents")
 def list_documents(db: Db, user: CurrentUser) -> list[DocumentOut]:
     documents = db.scalars(
@@ -92,21 +118,24 @@ def list_documents(db: Db, user: CurrentUser) -> list[DocumentOut]:
         .options(selectinload(Document.versions))
         .order_by(Document.created_at.desc())
     )
-    return [DocumentOut.model_validate(d) for d in documents]
+    return [document_out(d, user) for d in documents]
 
 
 @app.post("/documents", status_code=202)
 def upload_document(
     file: UploadFile,
     db: Db,
-    user: CurrentUser,
+    user: SignedUpUser,
     response: Response,
     document_id: Annotated[uuid.UUID | None, Form()] = None,
     title: Annotated[
         str | None, Form(max_length=200), StringConstraints(strip_whitespace=True)
     ] = None,
+    shared: Annotated[bool, Form()] = False,
 ) -> UploadOut:
     """Accept a PDF and queue it. Pass `document_id` to add a new version of a document."""
+    if shared and user.role != Role.ADMIN:
+        raise HTTPException(403, "Only admins can share documents with everyone.")
     try:
         data = read_pdf(file.file, settings.max_upload_mb * 1024 * 1024)
     except RejectedFile as error:
@@ -126,19 +155,22 @@ def upload_document(
     )
     if same_file:
         response.status_code = 200
-        return UploadOut(document=DocumentOut.model_validate(same_file.document), duplicate=True)
+        return UploadOut(document=document_out(same_file.document, user), duplicate=True)
+    limits.check_upload(db, user)
 
     if document_id:
         # The lock stops two uploads from taking the same version number.
         document = db.scalar(
-            select(Document)
-            .where(Document.id == document_id, Document.owner_id == user.id)
-            .with_for_update()
+            select(Document).where(Document.id == document_id, editable_by(user)).with_for_update()
         )
         if document is None:
             raise HTTPException(404, "Document not found")
     else:
-        document = Document(owner_id=user.id, title=title or title_from(filename))
+        document = Document(
+            owner_id=user.id,
+            title=title or title_from(filename),
+            visibility=Visibility.SHARED if shared else Visibility.PRIVATE,
+        )
         db.add(document)
         db.flush()
     latest = db.scalar(
@@ -158,14 +190,12 @@ def upload_document(
     enqueue(db, version.id)
     db.commit()
     db.refresh(document, ["versions"])
-    return UploadOut(document=DocumentOut.model_validate(document), duplicate=False)
+    return UploadOut(document=document_out(document, user), duplicate=False)
 
 
 @app.delete("/documents/{document_id}", status_code=204)
-def delete_document(document_id: uuid.UUID, db: Db, user: CurrentUser) -> None:
-    document = db.scalar(
-        select(Document).where(Document.id == document_id, Document.owner_id == user.id)
-    )
+def delete_document(document_id: uuid.UUID, db: Db, user: SignedUpUser) -> None:
+    document = db.scalar(select(Document).where(Document.id == document_id, editable_by(user)))
     if document is None:
         raise HTTPException(404, "Document not found")
     version_ids = [v.id for v in document.versions]
@@ -198,6 +228,7 @@ def get_file(version_id: uuid.UUID, db: Db, user: CurrentUser) -> FileResponse:
 @app.post("/chat")
 def chat(body: ChatIn, db: Db, user: CurrentUser) -> StreamingResponse:
     """Answer as server-sent events: `start`, then `token`s, then `done` or `error`."""
+    limits.check_question(db, user)
     if body.conversation_id:
         conversation = db.scalar(
             select(Conversation).where(

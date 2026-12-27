@@ -10,7 +10,6 @@ import pytest
 ADMIN_URL = os.environ.get("TEST_ADMIN_URL", "postgresql://postgres:postgres@localhost:5432/")
 
 os.environ.update(
-    APP_ENV="development",
     DATABASE_URL=ADMIN_URL.replace("postgresql://", "postgresql+psycopg://") + "rag_test",
     QDRANT_COLLECTION="test_chunks",
     GEMINI_API_KEY="test",
@@ -54,8 +53,8 @@ def db(_services):
 
 @pytest.fixture
 def make_user(db):
-    def make(name: str) -> User:
-        user = User(id=uuid.uuid4(), email=f"{name}@example.com")
+    def make(name: str, role: str = "member") -> User:
+        user = User(id=uuid.uuid4(), email=f"{name}@example.com", role=role)
         db.add(user)
         db.commit()
         return user

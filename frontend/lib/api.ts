@@ -8,7 +8,15 @@ export type Version = {
   is_active: boolean;
 };
 
-export type Doc = { id: string; title: string; visibility: string; versions: Version[] };
+export type Doc = {
+  id: string;
+  title: string;
+  visibility: "private" | "shared" | "demo";
+  can_edit: boolean;
+  versions: Version[];
+};
+
+export type Person = { email: string; role: "guest" | "member" | "admin" };
 
 export type Box = { page: number; x0: number; y0: number; x1: number; y1: number };
 
@@ -38,6 +46,8 @@ export type ChatEvent =
 
 async function check(response: Response): Promise<Response> {
   if (response.ok) return response;
+  // The session ended, so go back to the sign-in page.
+  if (response.status === 401) window.location.assign("/");
   const body = await response.json().catch(() => null);
   const detail = typeof body?.detail === "string" ? body.detail : "Something went wrong.";
   throw new Error(detail);
@@ -50,10 +60,12 @@ export async function listDocuments(): Promise<Doc[]> {
 export async function uploadDocument(
   file: File,
   documentId?: string,
+  shared = false,
 ): Promise<{ document: Doc; duplicate: boolean }> {
   const form = new FormData();
   form.set("file", file);
   if (documentId) form.set("document_id", documentId);
+  if (shared) form.set("shared", "true");
   return (await check(await fetch("/api/documents", { method: "POST", body: form }))).json();
 }
 
