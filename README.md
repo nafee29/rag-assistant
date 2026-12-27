@@ -11,7 +11,7 @@ It works with any PDF. The sample documents are policies from a fictional compan
 | 1. Foundation | Done |
 | 2. Basic RAG: upload, chunking, vector search, cited answers | Done |
 | 3. Better search: BM25, rank fusion, reranking | Done |
-| 4. Trustworthy answers: tuned refusals, more output checks | Partly done |
+| 4. Trustworthy answers: tuned refusals, checked numbers | Done, answers still to be scored again |
 | 5. Login, roles and permissions | Next |
 | 6. Questions about past versions, contradiction detection | Planned |
 | 7. Production finish: tracing, cost dashboard, backups | Planned |
@@ -53,22 +53,31 @@ Choices worth knowing about:
 - **A new version goes live only when it is complete.** Until then, searches keep using the old one. Only chunks whose text or headings changed are embedded again.
 - **Models have backups.** If a model is silent for 8 seconds, overloaded or out of quota, the next one answers. This happens only before the first word, so an answer never mixes two models.
 - **The model has no powers.** It cannot call tools, so instructions hidden in a PDF have nothing to trigger. Citations to passages it was never given are removed.
+- **Numbers are checked.** If an answer contains a number that is in neither the cited passages nor the question, or cites nothing, the app shows a warning below it. It cannot tell whether a number from the passage is used for the right thing.
 - **No LangChain.** The pipeline is small enough to read: start with `backend/app/ingest/pipeline.py` and `backend/app/answer.py`.
 
 ## Scores
 
-91 questions about 39 sample PDFs, asked as an employee outside HR. Eight of the PDFs are robot manuals that differ only in their numbers, so finding a passage about the right topic is not enough.
+109 questions about 39 sample PDFs, asked as an employee outside HR. Eight of the PDFs are robot manuals that differ only in their numbers, so finding a passage about the right topic is not enough.
 
-| Search | Recall@1 | Recall@5 | MRR | Correct answers | Correct refusals | Leaked passages | Search time |
-|---|---|---|---|---|---|---|---|
-| By meaning only | 0.92 | 0.98 | 0.95 | 95% (77 of 81) | 10 of 10 | 0 | 0.01 s |
-| + BM25 keywords, joined by rank | 0.82 | 0.99 | 0.90 | - | - | 0 | 0.01 s |
-| + reranking | 0.93 | 1.00 | 0.96 | 96% (78 of 81) | 10 of 10 | 0 | 1.2 s |
+| Search | Recall@1 | Recall@5 | MRR | Leaked passages | Search time |
+|---|---|---|---|---|---|
+| By meaning only | 0.90 | 0.98 | 0.94 | 0 | 0.01 s |
+| + BM25 keywords, joined by rank | 0.77 | 0.98 | 0.87 | 0 | 0.01 s |
+| + reranking | 0.92 | 0.99 | 0.96 | 0 | 0.6 s |
 
-- Search time is the median on 4 CPU cores, without the call that embeds the question. Answers came from `gemini-3.5-flash-lite` on the free tier.
-- **Keywords alone made the order worse.** They find exact codes that search by meaning misses, such as `SB-2024-04`, but they also reward passages that merely share common words. They pay off together with a reranker, which only needs the right passage to be somewhere in its 20 candidates.
-- **The reranker matters more than having one.** On the same 91 questions, the popular `ms-marco-MiniLM-L-6-v2` lowered recall@1 to 0.77 and `mxbai-rerank-xsmall-v1` reached 0.83. `gte-reranker-modernbert-base` reached 0.93.
-- **The answers improved only slightly.** One more correct answer could be chance. The kind of mistake matters more: search by meaning alone once read an error code from the wrong robot's manual and stated it as fact. With reranking, all 3 misses were "I couldn't find that", although the right passage was among the first 5. Milestone 4 looks at those.
+Search time is the median on 4 CPU cores, without the call that embeds the question. Smaller machines are several times slower.
+
+Answers were last scored on an earlier set of 91 questions, with `gemini-3.5-flash-lite`. They have not been scored since the 18 newest questions and the current answer rules were added:
+
+| Search | Correct answers | Correct refusals |
+|---|---|---|
+| By meaning only | 77 of 81 | 10 of 10 |
+| + BM25 keywords and reranking | 78 of 81 | 10 of 10 |
+
+- **Keywords alone made the order worse.** They find exact codes that search by meaning misses, such as `SB-2024-04`, but they also reward passages that merely share common words. They pay off together with a reranker, which only needs the right passage to be somewhere in its 12 candidates.
+- **The reranker matters more than having one.** On the first 91 questions, the popular `ms-marco-MiniLM-L-6-v2` lowered recall@1 to 0.77 and `mxbai-rerank-xsmall-v1` reached 0.83. `gte-reranker-modernbert-base` reached 0.93.
+- **The answers improved only slightly.** One more correct answer could be chance. The kind of mistake matters more: search by meaning alone once read an error code from the wrong robot's manual and stated it as fact. With reranking, all 3 misses were "I couldn't find that", although the right passage was among the first 5. Milestone 4 changed the answer rules to reduce those.
 - **Read these numbers with care.** The documents are made up, and I chose the reranker on the same questions that score it. One question is worth about 0.01, so small differences mean little.
 
 What the columns mean:

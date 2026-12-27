@@ -206,6 +206,7 @@ def score_answers(golden: list[dict], user: User, names: dict[uuid.UUID, str]) -
                 "should_refuse": should_refuse,
                 "ok": ok,
                 "text": done.text,
+                "warning": done.warning,
                 "model": done.model,
                 "seconds": time.monotonic() - started,
             }
@@ -224,6 +225,7 @@ def score_answers(golden: list[dict], user: User, names: dict[uuid.UUID, str]) -
         "correct_refusals": mean([r["ok"] for r in results if r["should_refuse"]]),
         "p95_seconds": round(float(np.percentile([r["seconds"] for r in results], 95)), 1),
         "models": dict(models),
+        "warnings": [f"{r['id']}: {r['warning']}" for r in results if r["warning"]],
         "wrong": [f"{r['id']}: {r['text'][:300]}" for r in results if not r["ok"]],
         "all": {r["id"]: r["text"] for r in results},
     }
@@ -238,9 +240,14 @@ def main() -> None:
     parser.add_argument("--answers", nargs="+", choices=MODES, default=[], help="also answer")
     parser.add_argument("--save", action="store_true", help="save the scores in evals/results")
     parser.add_argument("--check", action="store_true", help="fail if a saved score got worse")
+    parser.add_argument("--only", help="ask only questions whose ID matches, such as none|fact-1")
     args = parser.parse_args()
+    if args.only and (args.save or args.check):
+        parser.error("--only scores part of the questions, so it cannot be saved or checked")
 
     golden = json.loads((HERE / "golden.json").read_text())
+    if args.only:
+        golden = [g for g in golden if re.search(args.only, g["id"])]
     cache = EmbeddingCache()
     llm._embed = cache
     user, names = build_corpus()
@@ -267,7 +274,8 @@ def main() -> None:
             ]
         if args.save:
             path.write_text(json.dumps(scores, indent=2, ensure_ascii=False) + "\n")
-    cache.save()
+    if not args.only:
+        cache.save()
     if problems:
         sys.exit("FAILED: " + "; ".join(problems))
 

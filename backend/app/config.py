@@ -46,7 +46,7 @@ class Settings(BaseSettings):
     context_chunks: int = 6
     # Search takes this many candidates by meaning and by keyword, joins the two lists,
     # and lets the reranker put the best ones first.
-    search_candidates: int = 20
+    search_candidates: int = 12
     keyword_search: bool = True
     # Empty turns reranking off.
     reranker_model: str = "Alibaba-NLP/gte-reranker-modernbert-base"

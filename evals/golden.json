@@ -1224,5 +1224,187 @@
     "question": "What does SB-2025-31 say?",
     "evidence": [],
     "answer_contains": []
+  },
+  {
+    "id": "indirect-01",
+    "type": "indirect",
+    "question": "I had wine with dinner, alone in my hotel. Can I claim it?",
+    "evidence": [
+      {
+        "doc": "expense-policy",
+        "quote": "does not pay for alcohol without a client present"
+      }
+    ],
+    "answer_contains": [
+      "not"
+    ]
+  },
+  {
+    "id": "indirect-02",
+    "type": "indirect",
+    "question": "I lost the receipt for a 35 euro lunch. Is that a problem?",
+    "evidence": [
+      {
+        "doc": "expense-policy",
+        "quote": "Every item above 20 euros needs an itemised receipt"
+      }
+    ],
+    "answer_contains": [
+      "receipt"
+    ]
+  },
+  {
+    "id": "indirect-03",
+    "type": "indirect",
+    "question": "A journalist is calling me about the hack. Who should talk to them?",
+    "evidence": [
+      {
+        "doc": "incident-response-plan",
+        "quote": "The Communications Lead handles all messages to customers and the press"
+      }
+    ],
+    "answer_contains": [
+      "Communications Lead"
+    ]
+  },
+  {
+    "id": "indirect-04",
+    "type": "indirect",
+    "question": "The robot is sluggish on winter mornings",
+    "evidence": [
+      {
+        "doc": "sb-2025-10",
+        "quote": "The cause is thick gearbox oil"
+      }
+    ],
+    "answer_contains": [
+      "gearbox oil"
+    ]
+  },
+  {
+    "id": "indirect-05",
+    "type": "indirect",
+    "question": "The screen of the hand controller has gone black",
+    "evidence": [
+      {
+        "doc": "sb-2024-04",
+        "quote": "The cause is a fault in the display cable"
+      }
+    ],
+    "answer_contains": [
+      "display cable"
+    ]
+  },
+  {
+    "id": "indirect-06",
+    "type": "indirect",
+    "question": "The arm never quite gets to where it should be",
+    "evidence": [
+      {
+        "doc": "sb-2025-11",
+        "quote": "The cause is a wrong gear ratio setting"
+      }
+    ],
+    "answer_contains": [
+      "gear ratio"
+    ]
+  },
+  {
+    "id": "indirect-07",
+    "type": "indirect",
+    "question": "The cooling never calms down, even when the robot is idle",
+    "evidence": [
+      {
+        "doc": "sb-2025-14",
+        "quote": "The cause is a failed temperature sensor"
+      }
+    ],
+    "answer_contains": [
+      "temperature sensor"
+    ]
+  },
+  {
+    "id": "indirect-08",
+    "type": "indirect",
+    "question": "Moisture got into the wrist when we hosed the robot down",
+    "evidence": [
+      {
+        "doc": "sb-2025-12",
+        "quote": "The cause is a missing wrist seal"
+      }
+    ],
+    "answer_contains": [
+      "wrist seal"
+    ]
+  },
+  {
+    "id": "none-09",
+    "type": "none",
+    "question": "What does an LR-310 cost?",
+    "evidence": [],
+    "answer_contains": []
+  },
+  {
+    "id": "none-10",
+    "type": "none",
+    "question": "How heavy is the teach pendant of the LR-250?",
+    "evidence": [],
+    "answer_contains": []
+  },
+  {
+    "id": "none-11",
+    "type": "none",
+    "question": "What is the lunch allowance in France?",
+    "evidence": [],
+    "answer_contains": []
+  },
+  {
+    "id": "none-12",
+    "type": "none",
+    "question": "Does Larkfield pay for my home internet connection?",
+    "evidence": [],
+    "answer_contains": []
+  },
+  {
+    "id": "none-13",
+    "type": "none",
+    "question": "Can the LR-215 be mounted on the ceiling?",
+    "evidence": [],
+    "answer_contains": []
+  },
+  {
+    "id": "none-14",
+    "type": "none",
+    "question": "What colour is the LR-420?",
+    "evidence": [],
+    "answer_contains": []
+  },
+  {
+    "id": "none-15",
+    "type": "none",
+    "question": "How long is the warranty on the LR-350?",
+    "evidence": [],
+    "answer_contains": []
+  },
+  {
+    "id": "none-16",
+    "type": "none",
+    "question": "Is overtime paid in Italy?",
+    "evidence": [],
+    "answer_contains": []
+  },
+  {
+    "id": "none-17",
+    "type": "none",
+    "question": "How often should the safety scanner of the LR-315 be calibrated?",
+    "evidence": [],
+    "answer_contains": []
+  },
+  {
+    "id": "none-18",
+    "type": "none",
+    "question": "Who approves a sabbatical?",
+    "evidence": [],
+    "answer_contains": []
   }
 ]

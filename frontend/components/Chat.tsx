@@ -10,6 +10,7 @@ type Message = {
   role: "user" | "assistant";
   text: string;
   citations: Citation[];
+  warning?: string | null;
   state: "streaming" | "done" | "error";
 };
 
@@ -44,7 +45,8 @@ export function Chat({ onOpenSource }: { onOpenSource: (citation: Citation) => v
         if (event.type === "token") update((m) => ({ text: m.text + event.text }));
         if (event.type === "done") {
           finished = true;
-          update(() => ({ text: event.text, citations: event.citations, state: "done" }));
+          const { text, citations, warning } = event;
+          update(() => ({ text, citations, warning, state: "done" }));
         }
         if (event.type === "error") throw new Error(event.message);
       }
@@ -163,6 +165,7 @@ function Answer({
           {text}
         </Markdown>
       </div>
+      {message.warning && <p className="mt-3 text-sm text-warn">{message.warning}</p>}
       {message.citations.length > 0 && (
         <ul className="mt-4 space-y-1.5 border-t border-line pt-3 text-sm">
           {message.citations.map((c) => (
