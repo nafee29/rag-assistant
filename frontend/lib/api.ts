@@ -6,6 +6,7 @@ export type Version = {
   error: string | null;
   page_count: number | null;
   is_active: boolean;
+  effective_from: string | null;
 };
 
 export type Doc = {
@@ -13,6 +14,7 @@ export type Doc = {
   title: string;
   visibility: "private" | "shared" | "demo";
   can_edit: boolean;
+  share_requested: boolean;
   versions: Version[];
 };
 
@@ -25,10 +27,51 @@ export type Citation = {
   version_id: string;
   title: string;
   version: number;
+  is_current: boolean;
   heading_path: string;
   page: number;
   boxes: Box[];
   text: string;
+};
+
+/** How an answer was made. */
+export type Trace = {
+  outcome: "answered" | "not_found" | "failed" | "stopped";
+  first_word_ms: number | null;
+  total_ms: number;
+  cost_usd: number;
+  steps: { name: string; ms: number; model?: string; failed_models?: string[] }[];
+};
+
+export type Usage = {
+  totals: {
+    questions: number;
+    not_found: number;
+    failed: number;
+    warned: number;
+    cost_usd: number;
+    unpriced_calls: number;
+    first_word_ms: number | null;
+    total_ms: number | null;
+  };
+  days: { day: string; questions: number; cost_usd: number }[];
+  models: {
+    model: string;
+    purpose: string;
+    calls: number;
+    input_tokens: number;
+    output_tokens: number;
+    cost_usd: number | null;
+  }[];
+  steps: { name: string; median_ms: number; slow_ms: number }[];
+  recent: { asked_at: string; trace: Trace }[];
+};
+
+export type ShareRequest = {
+  document_id: string;
+  title: string;
+  owner_email: string;
+  versions: { id: string; number: number }[];
 };
 
 export type ChatEvent =
@@ -40,6 +83,7 @@ export type ChatEvent =
       model: string | null;
       refused: boolean;
       warning: string | null;
+      trace: Trace | null;
       citations: Citation[];
     }
   | { type: "error"; message: string };
@@ -71,6 +115,35 @@ export async function uploadDocument(
 
 export async function deleteDocument(id: string): Promise<void> {
   await check(await fetch(`/api/documents/${id}`, { method: "DELETE" }));
+}
+
+export async function setEffectiveDate(versionId: string, date: string | null): Promise<void> {
+  await check(
+    await fetch(`/api/versions/${versionId}`, {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ effective_from: date }),
+    }),
+  );
+}
+
+/** For a member, sharing starts as a request that an admin decides on. */
+export async function setSharing(documentId: string, shared: boolean): Promise<void> {
+  await check(
+    await fetch(`/api/documents/${documentId}/sharing`, {
+      method: "PUT",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ shared }),
+    }),
+  );
+}
+
+export async function shareRequests(): Promise<ShareRequest[]> {
+  return (await check(await fetch("/api/admin/share-requests"))).json();
+}
+
+export async function getUsage(days: number): Promise<Usage> {
+  return (await check(await fetch(`/api/admin/usage?days=${days}`))).json();
 }
 
 export const fileUrl = (versionId: string) => `/api/versions/${versionId}/file`;

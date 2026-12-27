@@ -71,6 +71,19 @@ def test_slow_model_is_replaced(serve):
     assert ask()[1] == "gemini/small"
 
 
+def test_pauses_grow_until_the_model_works_again(monkeypatch):
+    now = [0.0]
+    monkeypatch.setattr(llm.time, "monotonic", lambda: now[0])
+    cooldown, pauses = llm._Cooldown(), []
+    for _ in range(7):
+        cooldown.start("main")
+        pauses.append(cooldown.until["main"] - now[0])
+    assert pauses == [60, 120, 240, 480, 960, 1800, 1800]
+    cooldown.clear("main")
+    cooldown.start("main")
+    assert cooldown.until["main"] - now[0] == 60
+
+
 def test_backup_provider_answers_and_reports_usage(serve):
     def handler(model):
         if model != "groq":

@@ -10,7 +10,7 @@ import uuid
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from app import index, llm, storage
+from app import index, llm, storage, timeline
 from app.ingest.chunk import ParsedChunk, chunk
 from app.ingest.parse import count_pages, parse
 from app.ingest.validate import RejectedFile
@@ -33,6 +33,8 @@ def ingest(db: Session, version_id: uuid.UUID) -> None:
     if not parsed:
         raise RejectedFile("No readable text was found in this PDF.")
 
+    if version.effective_from is None:
+        version.effective_from = timeline.effective_date("\n".join(p.text for p in parsed[:3]))
     _set_status(db, version, Status.EMBEDDING)
     chunks = _embed(db, document, version, parsed)
     index.delete_version(version.id)
@@ -92,7 +94,14 @@ def _embed(
 def _activate(db: Session, version: DocumentVersion) -> None:
     """Switch searches to this version. Postgres decides which version is current."""
     # Lock the document so two versions finishing together cannot both become active.
-    db.execute(select(Document.id).where(Document.id == version.document_id).with_for_update())
+    document = db.scalars(
+        select(Document)
+        .where(Document.id == version.document_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    ).one()
+    # It may have been shared, or made private again, while the file was being read.
+    index.set_visibility(document.id, document.visibility)
     others = db.scalars(
         select(DocumentVersion).where(
             DocumentVersion.document_id == version.document_id, DocumentVersion.id != version.id

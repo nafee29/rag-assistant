@@ -72,3 +72,12 @@ def signed_up(user: CurrentUser) -> User:
 
 
 SignedUpUser = Annotated[User, Depends(signed_up)]
+
+
+def admin(user: CurrentUser) -> User:
+    if user.role != Role.ADMIN:
+        raise HTTPException(403, "Only admins can do this.")
+    return user
+
+
+AdminUser = Annotated[User, Depends(admin)]

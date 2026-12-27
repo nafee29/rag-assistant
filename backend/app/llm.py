@@ -25,6 +25,7 @@ GROQ_URL = "https://api.groq.com/openai/v1"
 PRICES: dict[str, tuple[float, float]] = {
     "gemini/gemini-3.8-flash": (1.50, 7.50),
     "gemini/gemini-3.5-flash-lite": (0.30, 2.50),
+    "gemini/gemini-3.1-flash-lite": (0.25, 1.50),
     "groq/openai/gpt-oss-120b": (0.33, 0.71),
     "gemini/gemini-embedding-2": (0.20, 0.0),
 }
@@ -66,19 +67,31 @@ class Reply:
     model: str
     chunks: Iterator[str]
     usage: Usage
+    failed: list[str] = field(default_factory=list)  # Models that were tried first.
 
 
 @dataclass
 class _Cooldown:
-    """Skips a model for a while after it fails, so users don't wait for it every time."""
+    """Skips a model for a while after it fails, so users don't wait for it every time.
+
+    The pause doubles with each failure in a row, because a used-up daily limit or a long
+    outage would otherwise make someone wait every minute.
+    """
 
     until: dict[str, float] = field(default_factory=dict)
+    failures: dict[str, int] = field(default_factory=dict)
 
     def active(self, model: str) -> bool:
         return time.monotonic() < self.until.get(model, 0)
 
     def start(self, model: str) -> None:
-        self.until[model] = time.monotonic() + get_settings().model_cooldown_s
+        settings = get_settings()
+        pause = settings.model_cooldown_s * 2 ** min(self.failures.get(model, 0), 10)
+        self.failures[model] = self.failures.get(model, 0) + 1
+        self.until[model] = time.monotonic() + min(pause, settings.model_cooldown_max_s)
+
+    def clear(self, model: str) -> None:
+        self.failures.pop(model, None)
 
 
 _cooldown = _Cooldown()
@@ -166,6 +179,7 @@ def stream(models: list[str], system: str, turns: list[Turn]) -> Reply:
     """
     # If everything is cooling down, trying again beats refusing outright.
     candidates = [m for m in models if not _cooldown.active(m)] or models
+    failed: list[str] = []
     for model in candidates:
         provider, name = model.split("/", 1)
         usage = Usage(model)
@@ -176,8 +190,10 @@ def stream(models: list[str], system: str, turns: list[Turn]) -> Reply:
         except (ModelError, httpx.HTTPError, StopIteration) as error:
             log.warning("%s failed, trying the next model: %r", model, error)
             _cooldown.start(model)
+            failed.append(model)
             continue
-        return Reply(model, _rest(first, words, usage, started), usage)
+        _cooldown.clear(model)
+        return Reply(model, _rest(first, words, usage, started), usage, failed)
     raise AllModelsFailed("No model is available right now")
 
 

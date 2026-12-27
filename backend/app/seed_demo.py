@@ -24,6 +24,7 @@ DEMO = {
     "Leave Policy": ["leave-policy"],
     "Travel and Expense Policy": ["expense-policy"],
     "Security Incident Response Plan": ["incident-response-plan"],
+    "IT Onboarding Guide": ["it-onboarding-guide"],
     "Visitor Policy": ["visitor-policy"],
     "LR-315 Operator Manual": ["manual-lr-315"],
 }

@@ -71,6 +71,18 @@ def _version_filter(version_id: uuid.UUID) -> models.Filter:
     )
 
 
+def set_visibility(document_id: uuid.UUID, visibility: str) -> None:
+    document = models.FieldCondition(
+        key="document_id", match=models.MatchValue(value=str(document_id))
+    )
+    client().set_payload(
+        get_settings().qdrant_collection,
+        payload={"visibility": visibility},
+        points=models.Filter(must=[document]),
+        wait=True,
+    )
+
+
 def set_active(version_id: uuid.UUID, active: bool) -> None:
     client().set_payload(
         get_settings().qdrant_collection,

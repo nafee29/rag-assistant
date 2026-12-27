@@ -76,6 +76,8 @@ class Document(Base):
     )
     title: Mapped[str] = mapped_column(String(200))
     visibility: Mapped[str] = mapped_column(String(20), default=Visibility.PRIVATE)
+    # A member asked for this to be shared with everyone, and no admin has decided yet.
+    share_requested_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = created()
     versions: Mapped[list["DocumentVersion"]] = relationship(
         back_populates="document",
@@ -139,7 +141,10 @@ class Conversation(Base):
 
 class Message(Base):
     __tablename__ = "messages"
-    __table_args__ = (Index("ix_messages_conversation", "conversation_id", "created_at"),)
+    __table_args__ = (
+        Index("ix_messages_conversation", "conversation_id", "created_at"),
+        Index("ix_messages_created_at", "created_at"),
+    )
 
     id: Mapped[uuid.UUID] = pk()
     conversation_id: Mapped[uuid.UUID] = mapped_column(
@@ -149,6 +154,8 @@ class Message(Base):
     content: Mapped[str] = mapped_column(Text)
     model: Mapped[str | None] = mapped_column(String(100))
     refused: Mapped[bool] = mapped_column(default=False)
+    # On questions: how the answer was made. See app/trace.py.
+    trace: Mapped[dict | None] = mapped_column(JSONB)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.clock_timestamp()
     )
@@ -168,6 +175,7 @@ class UsageEvent(Base):
     """One row per model call, with the price frozen at the time of the call."""
 
     __tablename__ = "usage_events"
+    __table_args__ = (Index("ix_usage_events_created_at", "created_at"),)
 
     id: Mapped[uuid.UUID] = pk()
     user_id: Mapped[uuid.UUID | None] = mapped_column(

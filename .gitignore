@@ -8,4 +8,5 @@ node_modules/
 .next/
 *.tsbuildinfo
 storage/
+backups/
 evals/results/*.tmp.json
