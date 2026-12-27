@@ -152,7 +152,8 @@ def _standalone(
     prompt = f"Conversation:\n{talk}\n\nLast message: {question}"
     try:
         with trace.step("rewrite") as step:
-            text, usage = llm.complete(get_settings().rewrite_models, REWRITE, prompt)
+            models = get_settings().rewrite_models
+            text, usage = llm.complete(models, REWRITE, prompt, thinking="minimal")
             step.update(model_details(usage))
     except llm.AllModelsFailed:
         return question

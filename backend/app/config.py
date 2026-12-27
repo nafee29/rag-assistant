@@ -38,7 +38,10 @@ class Settings(BaseSettings):
         "gemini/gemini-3.1-flash-lite",
         "groq/openai/gpt-oss-120b",
     ]
-    first_token_timeout_s: float = 8.0
+    # How long to wait for the first word before trying the next model. The last model gets
+    # longer, because after it there is nothing left to try.
+    first_token_timeout_s: float = 3.0
+    last_model_timeout_s: float = 8.0
     model_cooldown_s: float = 60.0  # Doubles with each failure in a row, up to the maximum.
     model_cooldown_max_s: float = 1800.0
 
