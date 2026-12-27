@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { Logo } from "@/components/Logo";
 import { ask, type Citation } from "@/lib/api";
 
 type Message = {
@@ -66,7 +67,10 @@ export function Chat({ onOpenSource }: { onOpenSource: (citation: Citation) => v
   return (
     <div className="flex h-full flex-col">
       <header className="flex h-14 shrink-0 items-center justify-between border-b border-line px-6">
-        <h1 className="font-semibold">Ask your documents</h1>
+        <h1 className="flex items-center gap-2 font-semibold">
+          <Logo className="size-8" />
+          Ask your documents
+        </h1>
         {messages.length > 0 && (
           <button
             onClick={startOver}
