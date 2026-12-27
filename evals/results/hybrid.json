@@ -1,0 +1,27 @@
+{
+  "questions": 91,
+  "search": {
+    "recall_at_1": 0.821,
+    "recall_at_5": 0.988,
+    "mrr": 0.901,
+    "leaked_passages": 0,
+    "median_seconds": 0.01,
+    "recall_at_1_by_type": {
+      "fact": 0.889,
+      "code": 0.857,
+      "table": 0.667,
+      "scan": 1.0,
+      "multi": 0.25,
+      "error": 0.75,
+      "fault": 1.0,
+      "spec": 0.833,
+      "part": 1.0,
+      "local": 0.833,
+      "symptom": 0.667,
+      "bulletin": 0.667
+    },
+    "missed_at_5": [
+      "symptom-04 There is a puddle under the robot (ranks [7])"
+    ]
+  }
+}

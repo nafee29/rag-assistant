@@ -13,7 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from sqlalchemy import func, select, text
 from sqlalchemy.orm import selectinload
 
-from app import index, storage
+from app import index, rerank, storage
 from app.answer import Token, answer
 from app.auth import CurrentUser, Db, check_environment
 from app.config import get_settings
@@ -31,6 +31,8 @@ settings = get_settings()
 async def lifespan(_: FastAPI):
     check_environment()
     index.ensure_collection()
+    if settings.reranker_model:
+        rerank.load()  # Otherwise the first question would wait for it.
     async with jobs.open_async():
         yield
 

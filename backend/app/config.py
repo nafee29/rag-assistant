@@ -44,6 +44,12 @@ class Settings(BaseSettings):
     chunk_tokenizer: str = "cross-encoder/ms-marco-MiniLM-L-6-v2"
 
     context_chunks: int = 6
+    # Search takes this many candidates by meaning and by keyword, joins the two lists,
+    # and lets the reranker put the best ones first.
+    search_candidates: int = 20
+    keyword_search: bool = True
+    # Empty turns reranking off.
+    reranker_model: str = "Alibaba-NLP/gte-reranker-modernbert-base"
     max_question_chars: int = 2000
 
 

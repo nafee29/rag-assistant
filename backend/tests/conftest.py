@@ -16,6 +16,7 @@ os.environ.update(
     GEMINI_API_KEY="test",
     GROQ_API_KEY="test",
     EMBEDDING_DIMENSIONS="64",
+    RERANKER_MODEL="",
 )
 
 from app import index, llm  # noqa: E402

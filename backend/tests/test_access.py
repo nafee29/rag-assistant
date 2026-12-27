@@ -4,6 +4,7 @@ import uuid
 
 import pytest
 from fastapi.testclient import TestClient
+from qdrant_client.models import Filter
 
 from app import index
 from app.auth import current_user
@@ -66,7 +67,7 @@ def test_private_documents_stay_private(db, make_user, add_version):
 def test_postgres_blocks_a_leak_from_the_search_index(db, make_user, add_version, monkeypatch):
     ana, ben = make_user("ana"), make_user("ben")
     add_version(ana, PRIVATE_TEXT)
-    monkeypatch.setattr("app.search._access_filter", lambda user: None)
+    monkeypatch.setattr("app.search._access_filter", lambda user: Filter())
     assert search(db, ben, "secret bonus") == []
 
 

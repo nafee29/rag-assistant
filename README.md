@@ -10,9 +10,9 @@ It works with any PDF. The sample documents are policies from a fictional compan
 |---|---|
 | 1. Foundation | Done |
 | 2. Basic RAG: upload, chunking, vector search, cited answers | Done |
-| 3. Better search: BM25, rank fusion, reranking | Next |
+| 3. Better search: BM25, rank fusion, reranking | Done |
 | 4. Trustworthy answers: tuned refusals, more output checks | Partly done |
-| 5. Login, roles and permissions | Planned |
+| 5. Login, roles and permissions | Next |
 | 6. Questions about past versions, contradiction detection | Planned |
 | 7. Production finish: tracing, cost dashboard, backups | Planned |
 
@@ -27,7 +27,7 @@ cp .env.example .env   # then add your GEMINI_API_KEY
 docker compose up --build
 ```
 
-Open http://localhost:3000 and upload something from `sample_docs/`. The first PDF takes longer, because the PDF-reading models are downloaded once.
+Open http://localhost:3000 and upload something from `sample_docs/`. The first start and the first PDF take longer, because the models that run on your computer (about 1 GB) are downloaded once. The API needs about 1.5 GB of memory.
 
 On Gemini's free tier, Google may use what you send to improve its products. Only use public or made-up documents with it.
 
@@ -39,9 +39,9 @@ flowchart LR
     A[Check file] --> B[Read PDF<br>Docling + OCR] --> C[Chunk by heading<br>up to 400 tokens] --> D[Embed<br>Gemini]
   end
   D --> P[(Postgres<br>text, versions, owners)]
-  D --> Q[(Qdrant<br>vectors)]
+  D --> Q[(Qdrant<br>vectors, keywords)]
   subgraph Question
-    E[Make follow-ups<br>standalone] --> F[Search with<br>access filter] --> G[Load text,<br>check access again] --> H[Answer with<br>citations] --> I[Check<br>citations]
+    E[Make follow-ups<br>standalone] --> F[Search by meaning<br>and by keyword,<br>with access filter] --> G[Load text,<br>check access again] --> R[Rerank] --> H[Answer with<br>citations] --> I[Check<br>citations]
   end
   Q --> F
   P --> G
@@ -57,15 +57,23 @@ Choices worth knowing about:
 
 ## Scores
 
-42 questions about 11 sample PDFs, asked as an employee outside HR. Answers came from `gemini-3.5-flash-lite` on the free tier.
+91 questions about 39 sample PDFs, asked as an employee outside HR. Eight of the PDFs are robot manuals that differ only in their numbers, so finding a passage about the right topic is not enough.
 
-| Stage | Recall@1 | Recall@5 | MRR | Correct answers | Correct refusals | Leaked passages | p95 time |
+| Search | Recall@1 | Recall@5 | MRR | Correct answers | Correct refusals | Leaked passages | Search time |
 |---|---|---|---|---|---|---|---|
-| Vector only | 0.96 | 1.00 | 0.99 | 97% | 100% | 0 | 2.8 s |
+| By meaning only | 0.92 | 0.98 | 0.95 | 95% (77 of 81) | 10 of 10 | 0 | 0.01 s |
+| + BM25 keywords, joined by rank | 0.82 | 0.99 | 0.90 | - | - | 0 | 0.01 s |
+| + reranking | 0.93 | 1.00 | 0.96 | 96% (78 of 81) | 10 of 10 | 0 | 1.2 s |
 
-**These scores are high because the test is still easy.** With only 11 short documents, there is little to confuse the search, so better search methods could not show an improvement. Milestone 3 starts by adding many more similar documents.
+- Search time is the median on 4 CPU cores, without the call that embeds the question. Answers came from `gemini-3.5-flash-lite` on the free tier.
+- **Keywords alone made the order worse.** They find exact codes that search by meaning misses, such as `SB-2024-04`, but they also reward passages that merely share common words. They pay off together with a reranker, which only needs the right passage to be somewhere in its 20 candidates.
+- **The reranker matters more than having one.** On the same 91 questions, the popular `ms-marco-MiniLM-L-6-v2` lowered recall@1 to 0.77 and `mxbai-rerank-xsmall-v1` reached 0.83. `gte-reranker-modernbert-base` reached 0.93.
+- **The answers improved only slightly.** One more correct answer could be chance. The kind of mistake matters more: search by meaning alone once read an error code from the wrong robot's manual and stated it as fact. With reranking, all 3 misses were "I couldn't find that", although the right passage was among the first 5. Milestone 4 looks at those.
+- **Read these numbers with care.** The documents are made up, and I chose the reranker on the same questions that score it. One question is worth about 0.01, so small differences mean little.
 
-- **Recall@k:** how often the right passage is among the first k results. Questions that need two separate passages cannot reach 1.0 at k = 1.
+What the columns mean:
+
+- **Recall@k:** how often the right passage is among the first k results.
 - **MRR:** how near the top the first right passage is; 1.0 means always first.
 - **Correct answers:** the answer contains the expected facts and cites the right document.
 - **Correct refusals:** the app says it could not find the answer when the documents do not contain it, or when the person may not see it.
@@ -85,7 +93,8 @@ cd ../frontend && npm install && npm run dev
 ```bash
 cd backend
 uv run pytest                                          # needs Postgres and Qdrant running
-uv run python ../evals/run.py --name "My change"            # search scores, no API key needed
-uv run python ../evals/run.py --name "My change" --answers  # also ask every question
+uv run python ../evals/run.py                          # search scores, no API key needed
+uv run python ../evals/run.py --answers reranked       # also ask every question
+uv run python ../sample_docs/generate.py               # rewrite the look-alike documents
 uv run python ../sample_docs/build.py                  # rebuild the sample PDFs
 ```

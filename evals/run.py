@@ -1,7 +1,9 @@
 """Score the app on evals/golden.json. Run from the backend folder:
 
-    uv run python ../evals/run.py --name "Vector only"            # search scores only
-    uv run python ../evals/run.py --name "Vector only" --answers  # also ask every question
+    uv run python ../evals/run.py                    # score each kind of search
+    uv run python ../evals/run.py --check            # and fail if one got worse
+    uv run python ../evals/run.py --save             # and keep the scores
+    uv run python ../evals/run.py --save --answers vector reranked  # also ask every question
 
 It uses its own database and search collection, and rebuilds both every time. Embeddings are
 kept in evals/embeddings.npz, so search scores need no API key unless text has changed.
@@ -37,6 +39,7 @@ from alembic.config import Config  # noqa: E402
 from alembic import command  # noqa: E402
 from app import index, llm, storage  # noqa: E402
 from app.answer import answer  # noqa: E402
+from app.config import get_settings  # noqa: E402
 from app.db import new_session  # noqa: E402
 from app.ingest.pipeline import ingest  # noqa: E402
 from app.models import Conversation, Document, DocumentVersion, User  # noqa: E402
@@ -44,6 +47,13 @@ from app.search import search  # noqa: E402
 
 DEPTH = 10
 PER_MINUTE = 12
+RERANKER = get_settings().reranker_model
+# Each kind of search adds one thing to the one before it.
+MODES = {
+    "vector": {"keyword_search": False, "reranker_model": ""},
+    "hybrid": {"keyword_search": True, "reranker_model": ""},
+    "reranked": {"keyword_search": True, "reranker_model": RERANKER},
+}
 
 
 class EmbeddingCache:
@@ -64,6 +74,7 @@ class EmbeddingCache:
             vectors, usage = self.fetch(list(missing.values()), patient=True)
             for key, vector in zip(missing, vectors, strict=True):
                 self.saved[key] = np.array(vector, dtype=np.float16)
+            np.savez_compressed(self.path, **self.saved)  # Survives a failed run.
         self.used.update({k: self.saved[k] for k in keys})
         return [self.saved[k].astype(float).tolist() for k in keys], usage
 
@@ -124,9 +135,12 @@ def score_search(golden: list[dict], user: User, names: dict[uuid.UUID, str]) ->
     by_type = defaultdict(list)
     leaks, misses, reciprocal = 0, [], []
     recall: dict[int, list[float]] = {1: [], 5: []}
+    seconds = []
     with new_session() as db:
         for item in golden:
+            started = time.monotonic()
             found = search(db, user, item["question"], limit=DEPTH)
+            seconds.append(time.monotonic() - started)
             wanted = [(e["doc"], squash(e["quote"])) for e in item["evidence"]]
             ranks = [
                 next(
@@ -155,6 +169,8 @@ def score_search(golden: list[dict], user: User, names: dict[uuid.UUID, str]) ->
         "recall_at_5": mean(recall[5]),
         "mrr": mean(reciprocal),
         "leaked_passages": leaks,
+        # Without the time to embed the question, which comes from the saved file.
+        "median_seconds": round(float(np.median(seconds)), 2),
         "recall_at_1_by_type": {k: mean(v) for k, v in by_type.items()},
         "missed_at_5": misses,
     }
@@ -209,6 +225,7 @@ def score_answers(golden: list[dict], user: User, names: dict[uuid.UUID, str]) -
         "p95_seconds": round(float(np.percentile([r["seconds"] for r in results], 95)), 1),
         "models": dict(models),
         "wrong": [f"{r['id']}: {r['text'][:300]}" for r in results if not r["ok"]],
+        "all": {r["id"]: r["text"] for r in results},
     }
 
 
@@ -218,9 +235,9 @@ def mean(values: list) -> float:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--name", help="save the scores under this name")
-    parser.add_argument("--answers", action="store_true", help="also ask every question")
-    parser.add_argument("--baseline", type=Path, help="fail if search got worse than this file")
+    parser.add_argument("--answers", nargs="+", choices=MODES, default=[], help="also answer")
+    parser.add_argument("--save", action="store_true", help="save the scores in evals/results")
+    parser.add_argument("--check", action="store_true", help="fail if a saved score got worse")
     args = parser.parse_args()
 
     golden = json.loads((HERE / "golden.json").read_text())
@@ -229,30 +246,28 @@ def main() -> None:
     user, names = build_corpus()
     # All questions in one request, because the free tier limits requests per minute.
     cache([f"task: search result | query: {g['question']}" for g in golden], patient=True)
-    scores = {"questions": len(golden), "search": score_search(golden, user, names)}
-    cache.save()
-    if args.answers:
-        scores["answers"] = score_answers(golden, user, names)
-    print(json.dumps(scores, indent=2, ensure_ascii=False))
-
-    if args.name:
-        (HERE / "results").mkdir(exist_ok=True)
-        slug = re.sub(r"\W+", "-", args.name.lower()).strip("-")
-        result = {"name": args.name, **scores}
-        (HERE / "results" / f"{slug}.json").write_text(
-            json.dumps(result, indent=2, ensure_ascii=False) + "\n"
-        )
     problems = []
-    if scores["search"]["leaked_passages"]:
-        problems.append("restricted passages leaked")
-    if args.baseline:
-        before = json.loads(args.baseline.read_text())["search"]
-        # One question is worth about 0.03, so this allows one to change but not two.
-        problems += [
-            f"{metric} fell from {before[metric]} to {scores['search'][metric]}"
-            for metric in ("recall_at_1", "recall_at_5", "mrr")
-            if scores["search"][metric] < before[metric] - 0.03
-        ]
+    for mode, settings in MODES.items():
+        for key, value in settings.items():
+            setattr(get_settings(), key, value)
+        path = HERE / "results" / f"{mode}.json"
+        saved = json.loads(path.read_text()) if path.exists() else {}
+        scores = {"questions": len(golden), "search": score_search(golden, user, names)}
+        if mode in args.answers:
+            scores["answers"] = score_answers(golden, user, names)
+        print(mode, json.dumps(scores, indent=2, ensure_ascii=False), flush=True)
+        if scores["search"]["leaked_passages"]:
+            problems.append(f"{mode}: restricted passages leaked")
+        if args.check:
+            # One question is worth about 0.01, so this allows two to change but not three.
+            problems += [
+                f"{mode}: {metric} fell to {scores['search'][metric]}"
+                for metric in ("recall_at_1", "recall_at_5", "mrr")
+                if scores["search"][metric] < saved["search"][metric] - 0.025
+            ]
+        if args.save:
+            path.write_text(json.dumps(scores, indent=2, ensure_ascii=False) + "\n")
+    cache.save()
     if problems:
         sys.exit("FAILED: " + "; ".join(problems))
 

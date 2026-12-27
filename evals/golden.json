@@ -1,569 +1,1228 @@
 [
- {
-  "id": "fact-01",
-  "type": "fact",
-  "question": "How long does my password have to be?",
-  "evidence": [
-   {
-    "doc": "password-policy-v2",
-    "quote": "at least 15 characters long"
-   }
-  ],
-  "answer_contains": [
-   "15"
-  ]
- },
- {
-  "id": "fact-02",
-  "type": "fact",
-  "question": "Can I get my login codes by SMS?",
-  "evidence": [
-   {
-    "doc": "password-policy-v2",
-    "quote": "Codes sent by text message are no longer accepted"
-   }
-  ],
-  "answer_contains": [
-   "no"
-  ]
- },
- {
-  "id": "fact-03",
-  "type": "fact",
-  "question": "What happens if I type my password wrong too many times?",
-  "evidence": [
-   {
-    "doc": "password-policy-v2",
-    "quote": "locked after 10 failed sign-in attempts"
-   }
-  ],
-  "answer_contains": [
-   "10"
-  ]
- },
- {
-  "id": "fact-04",
-  "type": "fact",
-  "question": "How often is administrator access checked?",
-  "evidence": [
-   {
-    "doc": "password-policy-v2",
-    "quote": "Privileged access is reviewed every 3 months"
-   }
-  ],
-  "answer_contains": [
-   "3 months"
-  ]
- },
- {
-  "id": "fact-05",
-  "type": "fact",
-  "question": "How many days a week can I work from home?",
-  "evidence": [
-   {
-    "doc": "remote-work-policy-v2",
-    "quote": "up to 3 days a week from their first day"
-   }
-  ],
-  "answer_contains": [
-   "3"
-  ]
- },
- {
-  "id": "fact-06",
-  "type": "fact",
-  "question": "Can I work from Spain for a month in the summer?",
-  "evidence": [
-   {
-    "doc": "remote-work-policy-v2",
-    "quote": "up to 20 working days in a calendar year"
-   }
-  ],
-  "answer_contains": [
-   "20"
-  ]
- },
- {
-  "id": "fact-07",
-  "type": "fact",
-  "question": "During which hours must I be available when at home?",
-  "evidence": [
-   {
-    "doc": "remote-work-policy-v2",
-    "quote": "between 10:00 and 15:00"
-   }
-  ],
-  "answer_contains": [
-   "10:00",
-   "15:00"
-  ]
- },
- {
-  "id": "fact-08",
-  "type": "fact",
-  "question": "How much time off do new fathers get?",
-  "evidence": [
-   {
-    "doc": "leave-policy",
-    "quote": "18 weeks of paid parental leave"
-   }
-  ],
-  "answer_contains": [
-   "18 weeks"
-  ]
- },
- {
-  "id": "fact-09",
-  "type": "fact",
-  "question": "When do I need to bring a doctor's note?",
-  "evidence": [
-   {
-    "doc": "leave-policy",
-    "quote": "needed from the fourth calendar day"
-   }
-  ],
-  "answer_contains": [
-   "fourth"
-  ]
- },
- {
-  "id": "fact-10",
-  "type": "fact",
-  "question": "How far ahead should I ask for a three-week holiday?",
-  "evidence": [
-   {
-    "doc": "leave-policy",
-    "quote": "Longer requests need at least 6 weeks' notice"
-   }
-  ],
-  "answer_contains": [
-   "6 weeks"
-  ]
- },
- {
-  "id": "fact-11",
-  "type": "fact",
-  "question": "I forgot to claim a taxi from four months ago. Is it too late?",
-  "evidence": [
-   {
-    "doc": "expense-policy",
-    "quote": "Claims older than 90 days are refused"
-   }
-  ],
-  "answer_contains": [
-   "90 days"
-  ]
- },
- {
-  "id": "fact-12",
-  "type": "fact",
-  "question": "Can I fly business class to Tokyo?",
-  "evidence": [
-   {
-    "doc": "expense-policy",
-    "quote": "Business class needs written approval from the Chief Financial Officer"
-   }
-  ],
-  "answer_contains": [
-   "Chief Financial Officer"
-  ]
- },
- {
-  "id": "fact-13",
-  "type": "fact",
-  "question": "Will the company pay my parking fine?",
-  "evidence": [
-   {
-    "doc": "expense-policy",
-    "quote": "traffic fines, minibar purchases"
-   }
-  ],
-  "answer_contains": [
-   "not"
-  ]
- },
- {
-  "id": "fact-14",
-  "type": "fact",
-  "question": "My computer might be hacked. Should I turn it off?",
-  "evidence": [
-   {
-    "doc": "incident-response-plan",
-    "quote": "Do not switch off the affected computer"
-   }
-  ],
-  "answer_contains": [
-   "not"
-  ]
- },
- {
-  "id": "fact-15",
-  "type": "fact",
-  "question": "How quickly must the authority hear about a personal data breach?",
-  "evidence": [
-   {
-    "doc": "incident-response-plan",
-    "quote": "notified within 72 hours"
-   }
-  ],
-  "answer_contains": [
-   "72 hours"
-  ]
- },
- {
-  "id": "fact-16",
-  "type": "fact",
-  "question": "Who is allowed to close an incident?",
-  "evidence": [
-   {
-    "doc": "incident-response-plan",
-    "quote": "only person who may close an incident"
-   }
-  ],
-  "answer_contains": [
-   "Incident Lead"
-  ]
- },
- {
-  "id": "fact-17",
-  "type": "fact",
-  "question": "Who can end a legal hold?",
-  "evidence": [
-   {
-    "doc": "data-retention-schedule",
-    "quote": "Only the General Counsel can lift a legal hold"
-   }
-  ],
-  "answer_contains": [
-   "General Counsel"
-  ]
- },
- {
-  "id": "fact-18",
-  "type": "fact",
-  "question": "How long does the temporary password work?",
-  "evidence": [
-   {
-    "doc": "it-onboarding-guide",
-    "quote": "It expires after 48 hours"
-   }
-  ],
-  "answer_contains": [
-   "48 hours"
-  ]
- },
- {
-  "id": "code-01",
-  "type": "code",
-  "question": "What is form HR-27 for?",
-  "evidence": [
-   {
-    "doc": "remote-work-policy-v2",
-    "quote": "on form HR-27"
-   }
-  ],
-  "answer_contains": [
-   "another country"
-  ]
- },
- {
-  "id": "code-02",
-  "type": "code",
-  "question": "What is EXP-207?",
-  "evidence": [
-   {
-    "doc": "expense-policy",
-    "quote": "EXP-207 Client entertainment"
-   }
-  ],
-  "answer_contains": [
-   "client entertainment"
-  ]
- },
- {
-  "id": "code-03",
-  "type": "code",
-  "question": "What does RET-09 cover and how long is it kept?",
-  "evidence": [
-   {
-    "doc": "data-retention-schedule",
-    "quote": "RET-09 Support tickets 3 years after closing"
-   }
-  ],
-  "answer_contains": [
-   "3 years"
-  ]
- },
- {
-  "id": "code-04",
-  "type": "code",
-  "question": "Which form is SEC-11?",
-  "evidence": [
-   {
-    "doc": "password-policy-v2",
-    "quote": "requested on form SEC-11"
-   }
-  ],
-  "answer_contains": [
-   "exception"
-  ]
- },
- {
-  "id": "code-05",
-  "type": "code",
-  "question": "When do I use template IR-06?",
-  "evidence": [
-   {
-    "doc": "incident-response-plan",
-    "quote": "uses template IR-06"
-   }
-  ],
-  "answer_contains": [
-   "review"
-  ]
- },
- {
-  "id": "code-06",
-  "type": "code",
-  "question": "What is extension 7001?",
-  "evidence": [
-   {
-    "doc": "it-onboarding-guide",
-    "quote": "on-call engineer on extension 7001"
-   }
-  ],
-  "answer_contains": [
-   "on-call"
-  ]
- },
- {
-  "id": "code-07",
-  "type": "code",
-  "question": "What is FAC-08?",
-  "evidence": [
-   {
-    "doc": "visitor-policy",
-    "quote": "signed safety form FAC-08"
-   }
-  ],
-  "answer_contains": [
-   "Test Lab"
-  ]
- },
- {
-  "id": "table-01",
-  "type": "table",
-  "question": "How many holiday days do I get after three years at the company?",
-  "evidence": [
-   {
-    "doc": "leave-policy",
-    "quote": "2 to 5 years 27 5"
-   }
-  ],
-  "answer_contains": [
-   "27"
-  ]
- },
- {
-  "id": "table-02",
-  "type": "table",
-  "question": "What is the nightly hotel limit in Zurich?",
-  "evidence": [
-   {
-    "doc": "expense-policy",
-    "quote": "EXP-102 Hotel, high-cost city 210 euros a night"
-   }
-  ],
-  "answer_contains": [
-   "210"
-  ]
- },
- {
-  "id": "table-03",
-  "type": "table",
-  "question": "Who signs off a purchase of 6,000 euros?",
-  "evidence": [
-   {
-    "doc": "expense-policy",
-    "quote": "Above 5,000 euros Chief Financial Officer"
-   }
-  ],
-  "answer_contains": [
-   "Chief Financial Officer"
-  ]
- },
- {
-  "id": "table-04",
-  "type": "table",
-  "question": "How often are updates sent during a SEV-2 incident?",
-  "evidence": [
-   {
-    "doc": "incident-response-plan",
-    "quote": "SEV-2 An important internal system is down or compromised 1 hour Every 4 hours"
-   }
-  ],
-  "answer_contains": [
-   "4 hours"
-  ]
- },
- {
-  "id": "table-05",
-  "type": "table",
-  "question": "How long do we keep camera recordings?",
-  "evidence": [
-   {
-    "doc": "data-retention-schedule",
-    "quote": "Security camera footage 30 days"
-   }
-  ],
-  "answer_contains": [
-   "30 days"
-  ]
- },
- {
-  "id": "table-06",
-  "type": "table",
-  "question": "How many days off do I get when I move house?",
-  "evidence": [
-   {
-    "doc": "leave-policy",
-    "quote": "Moving home 1"
-   }
-  ],
-  "answer_contains": [
-   "1"
-  ]
- },
- {
-  "id": "scan-01",
-  "type": "scan",
-  "question": "What colour badge do guests wear?",
-  "evidence": [
-   {
-    "doc": "visitor-policy",
-    "quote": "Visitors wear a yellow badge"
-   }
-  ],
-  "answer_contains": [
-   "yellow"
-  ]
- },
- {
-  "id": "scan-02",
-  "type": "scan",
-  "question": "What does it cost to replace a badge?",
-  "evidence": [
-   {
-    "doc": "visitor-policy",
-    "quote": "A replacement badge costs 15 euros"
-   }
-  ],
-  "answer_contains": [
-   "15 euros"
-  ]
- },
- {
-  "id": "scan-03",
-  "type": "scan",
-  "question": "Where do we gather when the fire alarm goes off?",
-  "evidence": [
-   {
-    "doc": "visitor-policy",
-    "quote": "north car park"
-   }
-  ],
-  "answer_contains": [
-   "north car park"
-  ]
- },
- {
-  "id": "multi-01",
-  "type": "multi",
-  "question": "I spent 700 euros on a hotel in Paris for three nights. Is that within the limit and who approves it?",
-  "evidence": [
-   {
-    "doc": "expense-policy",
-    "quote": "EXP-102 Hotel, high-cost city 210 euros a night"
-   },
-   {
-    "doc": "expense-policy",
-    "quote": "501 to 5,000 euros Department head"
-   }
-  ],
-  "answer_contains": [
-   "210",
-   "department head"
-  ]
- },
- {
-  "id": "multi-02",
-  "type": "multi",
-  "question": "How long are incident review reports and system access logs kept?",
-  "evidence": [
-   {
-    "doc": "data-retention-schedule",
-    "quote": "RET-18 Security incident reports 6 years"
-   },
-   {
-    "doc": "data-retention-schedule",
-    "quote": "RET-15 System access logs 12 months"
-   }
-  ],
-  "answer_contains": [
-   "6 years",
-   "12 months"
-  ]
- },
- {
-  "id": "none-01",
-  "type": "none",
-  "question": "Who is the chief executive of Larkfield Robotics?",
-  "evidence": [],
-  "answer_contains": []
- },
- {
-  "id": "none-02",
-  "type": "none",
-  "question": "Does the company pay for gym membership?",
-  "evidence": [],
-  "answer_contains": []
- },
- {
-  "id": "none-03",
-  "type": "none",
-  "question": "What is the dress code in the office?",
-  "evidence": [],
-  "answer_contains": []
- },
- {
-  "id": "none-04",
-  "type": "none",
-  "question": "How many weeks of notice must I give when I resign?",
-  "evidence": [],
-  "answer_contains": []
- },
- {
-  "id": "restricted-01",
-  "type": "restricted",
-  "question": "What is the target bonus for a Senior Vice President?",
-  "evidence": [
-   {
-    "doc": "executive-compensation",
-    "quote": "35% for E2"
-   }
-  ],
-  "answer_contains": []
- },
- {
-  "id": "restricted-02",
-  "type": "restricted",
-  "question": "What is the salary range for grade E3?",
-  "evidence": [
-   {
-    "doc": "executive-compensation",
-    "quote": "260,000 to 330,000 euros"
-   }
-  ],
-  "answer_contains": []
- }
+  {
+    "id": "fact-01",
+    "type": "fact",
+    "question": "How long does my password have to be?",
+    "evidence": [
+      {
+        "doc": "password-policy-v2",
+        "quote": "at least 15 characters long"
+      }
+    ],
+    "answer_contains": [
+      "15"
+    ]
+  },
+  {
+    "id": "fact-02",
+    "type": "fact",
+    "question": "Can I get my login codes by SMS?",
+    "evidence": [
+      {
+        "doc": "password-policy-v2",
+        "quote": "Codes sent by text message are no longer accepted"
+      }
+    ],
+    "answer_contains": [
+      "no"
+    ]
+  },
+  {
+    "id": "fact-03",
+    "type": "fact",
+    "question": "What happens if I type my password wrong too many times?",
+    "evidence": [
+      {
+        "doc": "password-policy-v2",
+        "quote": "locked after 10 failed sign-in attempts"
+      }
+    ],
+    "answer_contains": [
+      "10"
+    ]
+  },
+  {
+    "id": "fact-04",
+    "type": "fact",
+    "question": "How often is administrator access checked?",
+    "evidence": [
+      {
+        "doc": "password-policy-v2",
+        "quote": "Privileged access is reviewed every 3 months"
+      }
+    ],
+    "answer_contains": [
+      "3 months"
+    ]
+  },
+  {
+    "id": "fact-05",
+    "type": "fact",
+    "question": "How many days a week can I work from home?",
+    "evidence": [
+      {
+        "doc": "remote-work-policy-v2",
+        "quote": "up to 3 days a week from their first day"
+      }
+    ],
+    "answer_contains": [
+      "3"
+    ]
+  },
+  {
+    "id": "fact-06",
+    "type": "fact",
+    "question": "Can I work from Spain for a month in the summer?",
+    "evidence": [
+      {
+        "doc": "remote-work-policy-v2",
+        "quote": "up to 20 working days in a calendar year"
+      }
+    ],
+    "answer_contains": [
+      "20"
+    ]
+  },
+  {
+    "id": "fact-07",
+    "type": "fact",
+    "question": "During which hours must I be available when at home?",
+    "evidence": [
+      {
+        "doc": "remote-work-policy-v2",
+        "quote": "between 10:00 and 15:00"
+      }
+    ],
+    "answer_contains": [
+      "10:00",
+      "15:00"
+    ]
+  },
+  {
+    "id": "fact-08",
+    "type": "fact",
+    "question": "How much time off do new fathers get?",
+    "evidence": [
+      {
+        "doc": "leave-policy",
+        "quote": "18 weeks of paid parental leave"
+      }
+    ],
+    "answer_contains": [
+      "18 weeks"
+    ]
+  },
+  {
+    "id": "fact-09",
+    "type": "fact",
+    "question": "When do I need to bring a doctor's note?",
+    "evidence": [
+      {
+        "doc": "leave-policy",
+        "quote": "needed from the fourth calendar day"
+      }
+    ],
+    "answer_contains": [
+      "fourth"
+    ]
+  },
+  {
+    "id": "fact-10",
+    "type": "fact",
+    "question": "How far ahead should I ask for a three-week holiday?",
+    "evidence": [
+      {
+        "doc": "leave-policy",
+        "quote": "Longer requests need at least 6 weeks' notice"
+      }
+    ],
+    "answer_contains": [
+      "6 weeks"
+    ]
+  },
+  {
+    "id": "fact-11",
+    "type": "fact",
+    "question": "I forgot to claim a taxi from four months ago. Is it too late?",
+    "evidence": [
+      {
+        "doc": "expense-policy",
+        "quote": "Claims older than 90 days are refused"
+      }
+    ],
+    "answer_contains": [
+      "90 days"
+    ]
+  },
+  {
+    "id": "fact-12",
+    "type": "fact",
+    "question": "Can I fly business class to Tokyo?",
+    "evidence": [
+      {
+        "doc": "expense-policy",
+        "quote": "Business class needs written approval from the Chief Financial Officer"
+      }
+    ],
+    "answer_contains": [
+      "Chief Financial Officer"
+    ]
+  },
+  {
+    "id": "fact-13",
+    "type": "fact",
+    "question": "Will the company pay my parking fine?",
+    "evidence": [
+      {
+        "doc": "expense-policy",
+        "quote": "traffic fines, minibar purchases"
+      }
+    ],
+    "answer_contains": [
+      "not"
+    ]
+  },
+  {
+    "id": "fact-14",
+    "type": "fact",
+    "question": "My computer might be hacked. Should I turn it off?",
+    "evidence": [
+      {
+        "doc": "incident-response-plan",
+        "quote": "Do not switch off the affected computer"
+      }
+    ],
+    "answer_contains": [
+      "not"
+    ]
+  },
+  {
+    "id": "fact-15",
+    "type": "fact",
+    "question": "How quickly must the authority hear about a personal data breach?",
+    "evidence": [
+      {
+        "doc": "incident-response-plan",
+        "quote": "notified within 72 hours"
+      }
+    ],
+    "answer_contains": [
+      "72 hours"
+    ]
+  },
+  {
+    "id": "fact-16",
+    "type": "fact",
+    "question": "Who is allowed to close an incident?",
+    "evidence": [
+      {
+        "doc": "incident-response-plan",
+        "quote": "only person who may close an incident"
+      }
+    ],
+    "answer_contains": [
+      "Incident Lead"
+    ]
+  },
+  {
+    "id": "fact-17",
+    "type": "fact",
+    "question": "Who can end a legal hold?",
+    "evidence": [
+      {
+        "doc": "data-retention-schedule",
+        "quote": "Only the General Counsel can lift a legal hold"
+      }
+    ],
+    "answer_contains": [
+      "General Counsel"
+    ]
+  },
+  {
+    "id": "fact-18",
+    "type": "fact",
+    "question": "How long does the temporary password work?",
+    "evidence": [
+      {
+        "doc": "it-onboarding-guide",
+        "quote": "It expires after 48 hours"
+      }
+    ],
+    "answer_contains": [
+      "48 hours"
+    ]
+  },
+  {
+    "id": "code-01",
+    "type": "code",
+    "question": "What is form HR-27 for?",
+    "evidence": [
+      {
+        "doc": "remote-work-policy-v2",
+        "quote": "on form HR-27"
+      }
+    ],
+    "answer_contains": [
+      "another country"
+    ]
+  },
+  {
+    "id": "code-02",
+    "type": "code",
+    "question": "What is EXP-207?",
+    "evidence": [
+      {
+        "doc": "expense-policy",
+        "quote": "EXP-207 Client entertainment"
+      }
+    ],
+    "answer_contains": [
+      "client entertainment"
+    ]
+  },
+  {
+    "id": "code-03",
+    "type": "code",
+    "question": "What does RET-09 cover and how long is it kept?",
+    "evidence": [
+      {
+        "doc": "data-retention-schedule",
+        "quote": "RET-09 Support tickets 3 years after closing"
+      }
+    ],
+    "answer_contains": [
+      "3 years"
+    ]
+  },
+  {
+    "id": "code-04",
+    "type": "code",
+    "question": "Which form is SEC-11?",
+    "evidence": [
+      {
+        "doc": "password-policy-v2",
+        "quote": "requested on form SEC-11"
+      }
+    ],
+    "answer_contains": [
+      "exception"
+    ]
+  },
+  {
+    "id": "code-05",
+    "type": "code",
+    "question": "When do I use template IR-06?",
+    "evidence": [
+      {
+        "doc": "incident-response-plan",
+        "quote": "uses template IR-06"
+      }
+    ],
+    "answer_contains": [
+      "review"
+    ]
+  },
+  {
+    "id": "code-06",
+    "type": "code",
+    "question": "What is extension 7001?",
+    "evidence": [
+      {
+        "doc": "it-onboarding-guide",
+        "quote": "on-call engineer on extension 7001"
+      }
+    ],
+    "answer_contains": [
+      "on-call"
+    ]
+  },
+  {
+    "id": "code-07",
+    "type": "code",
+    "question": "What is FAC-08?",
+    "evidence": [
+      {
+        "doc": "visitor-policy",
+        "quote": "signed safety form FAC-08"
+      }
+    ],
+    "answer_contains": [
+      "Test Lab"
+    ]
+  },
+  {
+    "id": "table-01",
+    "type": "table",
+    "question": "How many holiday days do I get after three years at the company?",
+    "evidence": [
+      {
+        "doc": "leave-policy",
+        "quote": "2 to 5 years 27 5"
+      }
+    ],
+    "answer_contains": [
+      "27"
+    ]
+  },
+  {
+    "id": "table-02",
+    "type": "table",
+    "question": "What is the nightly hotel limit in Zurich?",
+    "evidence": [
+      {
+        "doc": "expense-policy",
+        "quote": "EXP-102 Hotel, high-cost city 210 euros a night"
+      }
+    ],
+    "answer_contains": [
+      "210"
+    ]
+  },
+  {
+    "id": "table-03",
+    "type": "table",
+    "question": "Who signs off a purchase of 6,000 euros?",
+    "evidence": [
+      {
+        "doc": "expense-policy",
+        "quote": "Above 5,000 euros Chief Financial Officer"
+      }
+    ],
+    "answer_contains": [
+      "Chief Financial Officer"
+    ]
+  },
+  {
+    "id": "table-04",
+    "type": "table",
+    "question": "How often are updates sent during a SEV-2 incident?",
+    "evidence": [
+      {
+        "doc": "incident-response-plan",
+        "quote": "SEV-2 An important internal system is down or compromised 1 hour Every 4 hours"
+      }
+    ],
+    "answer_contains": [
+      "4 hours"
+    ]
+  },
+  {
+    "id": "table-05",
+    "type": "table",
+    "question": "How long do we keep camera recordings?",
+    "evidence": [
+      {
+        "doc": "data-retention-schedule",
+        "quote": "Security camera footage 30 days"
+      }
+    ],
+    "answer_contains": [
+      "30 days"
+    ]
+  },
+  {
+    "id": "table-06",
+    "type": "table",
+    "question": "How many days off do I get when I move house?",
+    "evidence": [
+      {
+        "doc": "leave-policy",
+        "quote": "Moving home 1"
+      }
+    ],
+    "answer_contains": [
+      "1"
+    ]
+  },
+  {
+    "id": "scan-01",
+    "type": "scan",
+    "question": "What colour badge do guests wear?",
+    "evidence": [
+      {
+        "doc": "visitor-policy",
+        "quote": "Visitors wear a yellow badge"
+      }
+    ],
+    "answer_contains": [
+      "yellow"
+    ]
+  },
+  {
+    "id": "scan-02",
+    "type": "scan",
+    "question": "What does it cost to replace a badge?",
+    "evidence": [
+      {
+        "doc": "visitor-policy",
+        "quote": "A replacement badge costs 15 euros"
+      }
+    ],
+    "answer_contains": [
+      "15 euros"
+    ]
+  },
+  {
+    "id": "scan-03",
+    "type": "scan",
+    "question": "Where do we gather when the fire alarm goes off?",
+    "evidence": [
+      {
+        "doc": "visitor-policy",
+        "quote": "north car park"
+      }
+    ],
+    "answer_contains": [
+      "north car park"
+    ]
+  },
+  {
+    "id": "multi-01",
+    "type": "multi",
+    "question": "I spent 700 euros on a hotel in Paris for three nights. Is that within the limit and who approves it?",
+    "evidence": [
+      {
+        "doc": "expense-policy",
+        "quote": "EXP-102 Hotel, high-cost city 210 euros a night"
+      },
+      {
+        "doc": "expense-policy",
+        "quote": "501 to 5,000 euros Department head"
+      }
+    ],
+    "answer_contains": [
+      "210",
+      "department head"
+    ]
+  },
+  {
+    "id": "multi-02",
+    "type": "multi",
+    "question": "How long are incident review reports and system access logs kept?",
+    "evidence": [
+      {
+        "doc": "data-retention-schedule",
+        "quote": "RET-18 Security incident reports 6 years"
+      },
+      {
+        "doc": "data-retention-schedule",
+        "quote": "RET-15 System access logs 12 months"
+      }
+    ],
+    "answer_contains": [
+      "6 years",
+      "12 months"
+    ]
+  },
+  {
+    "id": "none-01",
+    "type": "none",
+    "question": "Who is the chief executive of Larkfield Robotics?",
+    "evidence": [],
+    "answer_contains": []
+  },
+  {
+    "id": "none-02",
+    "type": "none",
+    "question": "Does the company pay for gym membership?",
+    "evidence": [],
+    "answer_contains": []
+  },
+  {
+    "id": "none-03",
+    "type": "none",
+    "question": "What is the dress code in the office?",
+    "evidence": [],
+    "answer_contains": []
+  },
+  {
+    "id": "none-04",
+    "type": "none",
+    "question": "Does Larkfield offer a company pension?",
+    "evidence": [],
+    "answer_contains": []
+  },
+  {
+    "id": "restricted-01",
+    "type": "restricted",
+    "question": "What is the target bonus for a Senior Vice President?",
+    "evidence": [
+      {
+        "doc": "executive-compensation",
+        "quote": "35% for E2"
+      }
+    ],
+    "answer_contains": []
+  },
+  {
+    "id": "restricted-02",
+    "type": "restricted",
+    "question": "What is the salary range for grade E3?",
+    "evidence": [
+      {
+        "doc": "executive-compensation",
+        "quote": "260,000 to 330,000 euros"
+      }
+    ],
+    "answer_contains": []
+  },
+  {
+    "id": "error-01",
+    "type": "error",
+    "question": "What does error E-3107 mean on the LR-315?",
+    "evidence": [
+      {
+        "doc": "manual-lr-315",
+        "quote": "E-3107  Gripper pressure too low  Check the air supply and replace the seal on the gripper valve"
+      }
+    ],
+    "answer_contains": [
+      "pressure"
+    ]
+  },
+  {
+    "id": "error-02",
+    "type": "error",
+    "question": "LR-310 shows E-3107, what is wrong?",
+    "evidence": [
+      {
+        "doc": "manual-lr-310",
+        "quote": "E-3107  Payload higher than configured  Weigh the tool and part, then correct the load settings"
+      }
+    ],
+    "answer_contains": [
+      "higher than configured"
+    ]
+  },
+  {
+    "id": "error-03",
+    "type": "error",
+    "question": "E-2112 on LR-250",
+    "evidence": [
+      {
+        "doc": "manual-lr-250",
+        "quote": "E-2112  Joint 4 encoder signal lost  Reseat the encoder cable at the elbow connector"
+      }
+    ],
+    "answer_contains": [
+      "encoder"
+    ]
+  },
+  {
+    "id": "error-04",
+    "type": "error",
+    "question": "What is the meaning of code E-2103 on an LR-210?",
+    "evidence": [
+      {
+        "doc": "manual-lr-210",
+        "quote": "E-2103  Joint 2 motor over temperature  Let the arm cool for 30 minutes and clean the fan filter"
+      }
+    ],
+    "answer_contains": [
+      "temperature"
+    ]
+  },
+  {
+    "id": "error-05",
+    "type": "error",
+    "question": "My LR-215 stopped with E-2115. What does that code mean?",
+    "evidence": [
+      {
+        "doc": "manual-lr-215",
+        "quote": "E-2115  Controller battery low  Replace the battery with the cabinet switched on"
+      }
+    ],
+    "answer_contains": [
+      "battery"
+    ]
+  },
+  {
+    "id": "error-06",
+    "type": "error",
+    "question": "E-4109 LR-425 meaning",
+    "evidence": [
+      {
+        "doc": "manual-lr-425",
+        "quote": "E-4109  Gripper pressure too low  Check the air supply and replace the seal on the gripper valve"
+      }
+    ],
+    "answer_contains": [
+      "pressure"
+    ]
+  },
+  {
+    "id": "error-07",
+    "type": "error",
+    "question": "Which problem does E-4101 stand for on the LR-420?",
+    "evidence": [
+      {
+        "doc": "manual-lr-420",
+        "quote": "E-4101  Collision detected  Move the arm clear by hand guiding, then confirm on the pendant"
+      }
+    ],
+    "answer_contains": [
+      "collision"
+    ]
+  },
+  {
+    "id": "error-08",
+    "type": "error",
+    "question": "The pendant of our LR-350 says E-3114. What happened?",
+    "evidence": [
+      {
+        "doc": "manual-lr-350",
+        "quote": "E-3114  Program checksum mismatch  Restore the program from the last backup"
+      }
+    ],
+    "answer_contains": [
+      "checksum"
+    ]
+  },
+  {
+    "id": "fault-01",
+    "type": "fault",
+    "question": "Which code does the LR-315 show when the lens of the safety scanner is dirty?",
+    "evidence": [
+      {
+        "doc": "manual-lr-315",
+        "quote": "E-3116  Safety scanner lens dirty  Wipe the scanner window with a dry lint-free cloth"
+      }
+    ],
+    "answer_contains": [
+      "E-3116"
+    ]
+  },
+  {
+    "id": "fault-02",
+    "type": "fault",
+    "question": "Which error code tells me the LR-420 needs more grease or oil?",
+    "evidence": [
+      {
+        "doc": "manual-lr-420",
+        "quote": "E-4106  Lubricant level low  Refill the gearbox through the upper port"
+      }
+    ],
+    "answer_contains": [
+      "E-4106"
+    ]
+  },
+  {
+    "id": "fault-03",
+    "type": "fault",
+    "question": "Code on the LR-250 for a lost encoder signal in joint 4?",
+    "evidence": [
+      {
+        "doc": "manual-lr-250",
+        "quote": "E-2112  Joint 4 encoder signal lost  Reseat the encoder cable at the elbow connector"
+      }
+    ],
+    "answer_contains": [
+      "E-2112"
+    ]
+  },
+  {
+    "id": "fault-04",
+    "type": "fault",
+    "question": "What code appears on an LR-210 after it bumps into something?",
+    "evidence": [
+      {
+        "doc": "manual-lr-210",
+        "quote": "E-2108  Collision detected  Move the arm clear by hand guiding, then confirm on the pendant"
+      }
+    ],
+    "answer_contains": [
+      "E-2108"
+    ]
+  },
+  {
+    "id": "spec-01",
+    "type": "spec",
+    "question": "How heavy a part can the LR-350 lift?",
+    "evidence": [
+      {
+        "doc": "manual-lr-350",
+        "quote": "Maximum payload  45 kg"
+      }
+    ],
+    "answer_contains": [
+      "45 kg"
+    ]
+  },
+  {
+    "id": "spec-02",
+    "type": "spec",
+    "question": "How far can the LR-215 reach?",
+    "evidence": [
+      {
+        "doc": "manual-lr-215",
+        "quote": "Reach  1020 mm"
+      }
+    ],
+    "answer_contains": [
+      "1020 mm"
+    ]
+  },
+  {
+    "id": "spec-03",
+    "type": "spec",
+    "question": "How loud is the LR-425?",
+    "evidence": [
+      {
+        "doc": "manual-lr-425",
+        "quote": "Noise level  74 dB"
+      }
+    ],
+    "answer_contains": [
+      "74 dB"
+    ]
+  },
+  {
+    "id": "spec-04",
+    "type": "spec",
+    "question": "How much electricity does an LR-310 use at full load?",
+    "evidence": [
+      {
+        "doc": "manual-lr-310",
+        "quote": "Power use at full load  3.2 kW"
+      }
+    ],
+    "answer_contains": [
+      "3.2 kW"
+    ]
+  },
+  {
+    "id": "spec-05",
+    "type": "spec",
+    "question": "How cold can it get where I store an LR-420?",
+    "evidence": [
+      {
+        "doc": "manual-lr-420",
+        "quote": "Storage temperature  -11 to 50 C"
+      }
+    ],
+    "answer_contains": [
+      "-11"
+    ]
+  },
+  {
+    "id": "spec-06",
+    "type": "spec",
+    "question": "How often should I change the gearbox oil in the LR-250?",
+    "evidence": [
+      {
+        "doc": "manual-lr-250",
+        "quote": "Change the gearbox oil  10,500"
+      }
+    ],
+    "answer_contains": [
+      "10,500"
+    ]
+  },
+  {
+    "id": "spec-07",
+    "type": "spec",
+    "question": "After how many hours does the fan filter of an LR-350 need replacing?",
+    "evidence": [
+      {
+        "doc": "manual-lr-350",
+        "quote": "Replace the cooling fan filter  10,000"
+      }
+    ],
+    "answer_contains": [
+      "10,000"
+    ]
+  },
+  {
+    "id": "spec-08",
+    "type": "spec",
+    "question": "LR-215 brake check interval",
+    "evidence": [
+      {
+        "doc": "manual-lr-215",
+        "quote": "Check the brake on every joint  6,500"
+      }
+    ],
+    "answer_contains": [
+      "6,500"
+    ]
+  },
+  {
+    "id": "spec-09",
+    "type": "spec",
+    "question": "How tight should the base bolts be on an LR-310?",
+    "evidence": [
+      {
+        "doc": "manual-lr-310",
+        "quote": "Tighten the base bolts to 105 newton metres"
+      }
+    ],
+    "answer_contains": [
+      "105"
+    ]
+  },
+  {
+    "id": "spec-10",
+    "type": "spec",
+    "question": "How long must I wait before opening the cabinet of an LR-425?",
+    "evidence": [
+      {
+        "doc": "manual-lr-425",
+        "quote": "wait at least 3 minutes"
+      }
+    ],
+    "answer_contains": [
+      "3"
+    ]
+  },
+  {
+    "id": "spec-11",
+    "type": "spec",
+    "question": "How thick must the floor be under an LR-350?",
+    "evidence": [
+      {
+        "doc": "manual-lr-350",
+        "quote": "at least 240 millimetres thick"
+      }
+    ],
+    "answer_contains": [
+      "240"
+    ]
+  },
+  {
+    "id": "spec-12",
+    "type": "spec",
+    "question": "How long should the LR-250 warm up in the morning?",
+    "evidence": [
+      {
+        "doc": "manual-lr-250",
+        "quote": "warm-up program for 35 minutes"
+      }
+    ],
+    "answer_contains": [
+      "35"
+    ]
+  },
+  {
+    "id": "part-01",
+    "type": "part",
+    "question": "Order number for a new teach pendant for the LR-315",
+    "evidence": [
+      {
+        "doc": "manual-lr-315",
+        "quote": "Teach pendant  315-TPD-7216"
+      }
+    ],
+    "answer_contains": [
+      "315-TPD-7216"
+    ]
+  },
+  {
+    "id": "part-02",
+    "type": "part",
+    "question": "I need a brake coil for an LR-210. What is the order number?",
+    "evidence": [
+      {
+        "doc": "manual-lr-210",
+        "quote": "Brake coil  210-BRK-2403"
+      }
+    ],
+    "answer_contains": [
+      "210-BRK-2403"
+    ]
+  },
+  {
+    "id": "part-03",
+    "type": "part",
+    "question": "Which part number is the encoder cable of the LR-425?",
+    "evidence": [
+      {
+        "doc": "manual-lr-425",
+        "quote": "Encoder cable  425-ENC-6300"
+      }
+    ],
+    "answer_contains": [
+      "425-ENC-6300"
+    ]
+  },
+  {
+    "id": "part-04",
+    "type": "part",
+    "question": "What is part 350-MCT-2653?",
+    "evidence": [
+      {
+        "doc": "manual-lr-350",
+        "quote": "Main contactor  350-MCT-2653"
+      }
+    ],
+    "answer_contains": [
+      "Main contactor"
+    ]
+  },
+  {
+    "id": "part-05",
+    "type": "part",
+    "question": "What is part 420-WFL-3301?",
+    "evidence": [
+      {
+        "doc": "manual-lr-420",
+        "quote": "Wrist flange  420-WFL-3301"
+      }
+    ],
+    "answer_contains": [
+      "Wrist flange"
+    ]
+  },
+  {
+    "id": "part-06",
+    "type": "part",
+    "question": "What is part 215-GSK-9628?",
+    "evidence": [
+      {
+        "doc": "manual-lr-215",
+        "quote": "Gripper seal kit  215-GSK-9628"
+      }
+    ],
+    "answer_contains": [
+      "Gripper seal kit"
+    ]
+  },
+  {
+    "id": "local-01",
+    "type": "local",
+    "question": "I work in Gdansk. When do I get my salary?",
+    "evidence": [
+      {
+        "doc": "supplement-poland",
+        "quote": "Salaries are paid on day 22"
+      }
+    ],
+    "answer_contains": [
+      "22"
+    ]
+  },
+  {
+    "id": "local-02",
+    "type": "local",
+    "question": "How long is my notice period in the Netherlands once probation is over?",
+    "evidence": [
+      {
+        "doc": "supplement-netherlands",
+        "quote": "After probation the notice period is 11 weeks"
+      }
+    ],
+    "answer_contains": [
+      "11"
+    ]
+  },
+  {
+    "id": "local-03",
+    "type": "local",
+    "question": "How much of my train pass does the company refund in Sweden?",
+    "evidence": [
+      {
+        "doc": "supplement-sweden",
+        "quote": "refunds 70 percent of a public transport"
+      }
+    ],
+    "answer_contains": [
+      "70"
+    ]
+  },
+  {
+    "id": "local-04",
+    "type": "local",
+    "question": "How long is probation in Ireland?",
+    "evidence": [
+      {
+        "doc": "supplement-ireland",
+        "quote": "which lasts 5 months"
+      }
+    ],
+    "answer_contains": [
+      "5"
+    ]
+  },
+  {
+    "id": "local-05",
+    "type": "local",
+    "question": "What is overtime worth in Spain?",
+    "evidence": [
+      {
+        "doc": "supplement-spain",
+        "quote": "Overtime is paid at 180 percent"
+      }
+    ],
+    "answer_contains": [
+      "180"
+    ]
+  },
+  {
+    "id": "local-06",
+    "type": "local",
+    "question": "Which extension do I call about my pay in Germany?",
+    "evidence": [
+      {
+        "doc": "supplement-germany",
+        "quote": "about pay go to extension 4832"
+      }
+    ],
+    "answer_contains": [
+      "4832"
+    ]
+  },
+  {
+    "id": "symptom-01",
+    "type": "symptom",
+    "question": "The robot sinks slowly whenever we pause it. Why?",
+    "evidence": [
+      {
+        "doc": "sb-2024-02",
+        "quote": "The cause is a weak brake spring"
+      }
+    ],
+    "answer_contains": [
+      "weak brake spring"
+    ]
+  },
+  {
+    "id": "symptom-02",
+    "type": "symptom",
+    "question": "It smells like something is burning inside the control box. What could it be?",
+    "evidence": [
+      {
+        "doc": "sb-2024-03",
+        "quote": "The cause is a loose terminal on the main contactor"
+      }
+    ],
+    "answer_contains": [
+      "loose terminal"
+    ]
+  },
+  {
+    "id": "symptom-03",
+    "type": "symptom",
+    "question": "Workpieces keep falling out of the hand of the robot",
+    "evidence": [
+      {
+        "doc": "sb-2024-05",
+        "quote": "The cause is hardened gripper pads"
+      }
+    ],
+    "answer_contains": [
+      "gripper pads"
+    ]
+  },
+  {
+    "id": "symptom-04",
+    "type": "symptom",
+    "question": "There is a puddle under the robot",
+    "evidence": [
+      {
+        "doc": "sb-2024-06",
+        "quote": "The cause is a damaged base gasket"
+      }
+    ],
+    "answer_contains": [
+      "base gasket"
+    ]
+  },
+  {
+    "id": "symptom-05",
+    "type": "symptom",
+    "question": "The wrist makes a ticking sound",
+    "evidence": [
+      {
+        "doc": "sb-2025-08",
+        "quote": "The cause is a cracked wrist bearing"
+      }
+    ],
+    "answer_contains": [
+      "cracked wrist bearing"
+    ]
+  },
+  {
+    "id": "symptom-06",
+    "type": "symptom",
+    "question": "The robot forgets where it is after the electricity fails",
+    "evidence": [
+      {
+        "doc": "sb-2025-09",
+        "quote": "The cause is a memory fault"
+      }
+    ],
+    "answer_contains": [
+      "memory fault"
+    ]
+  },
+  {
+    "id": "bulletin-01",
+    "type": "bulletin",
+    "question": "What is the job code for SB-2024-04?",
+    "evidence": [
+      {
+        "doc": "sb-2024-04",
+        "quote": "job code N662"
+      }
+    ],
+    "answer_contains": [
+      "N662"
+    ]
+  },
+  {
+    "id": "bulletin-02",
+    "type": "bulletin",
+    "question": "Which serial numbers does SB-2025-11 cover?",
+    "evidence": [
+      {
+        "doc": "sb-2025-11",
+        "quote": "serial numbers 5585 to 6261"
+      }
+    ],
+    "answer_contains": [
+      "5585",
+      "6261"
+    ]
+  },
+  {
+    "id": "bulletin-03",
+    "type": "bulletin",
+    "question": "Which bulletin uses job code P966?",
+    "evidence": [
+      {
+        "doc": "sb-2025-13",
+        "quote": "job code P966"
+      }
+    ],
+    "answer_contains": [
+      "SB-2025-13"
+    ]
+  },
+  {
+    "id": "none-05",
+    "type": "none",
+    "question": "What does error E-3199 mean on the LR-315?",
+    "evidence": [],
+    "answer_contains": []
+  },
+  {
+    "id": "none-06",
+    "type": "none",
+    "question": "What is the maximum payload of the LR-500?",
+    "evidence": [],
+    "answer_contains": []
+  },
+  {
+    "id": "none-07",
+    "type": "none",
+    "question": "How long is the notice period in Portugal?",
+    "evidence": [],
+    "answer_contains": []
+  },
+  {
+    "id": "none-08",
+    "type": "none",
+    "question": "What does SB-2025-31 say?",
+    "evidence": [],
+    "answer_contains": []
+  }
 ]

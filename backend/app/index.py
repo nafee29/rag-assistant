@@ -55,7 +55,7 @@ def add(document: Document, chunks: list[Chunk]) -> None:
                 "document_id": str(document.id),
                 "version_id": str(c.version_id),
                 "is_active": False,
-                "text": f"{c.heading_path}\n{c.text}",
+                "text": f"{document.title}\n{c.heading_path}\n{c.text}",
             },
         )
         for c in chunks
