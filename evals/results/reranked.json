@@ -1,13 +1,13 @@
 {
-  "questions": 109,
+  "questions": 115,
   "search": {
-    "recall_at_1": 0.916,
+    "recall_at_1": 0.9,
     "recall_at_5": 0.989,
-    "mrr": 0.956,
+    "mrr": 0.954,
     "leaked_passages": 0,
-    "median_seconds": 0.62,
+    "median_seconds": 0.6,
     "recall_at_1_by_type": {
-      "fact": 0.944,
+      "fact": 0.889,
       "code": 1.0,
       "table": 1.0,
       "scan": 1.0,
@@ -19,7 +19,9 @@
       "local": 0.833,
       "symptom": 0.833,
       "bulletin": 1.0,
-      "indirect": 0.625
+      "indirect": 0.625,
+      "past": 0.9,
+      "conflict": 0.5
     },
     "missed_at_5": [
       "indirect-07 The cooling never calms down, even when the robot is idle (ranks [10])"

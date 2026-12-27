@@ -10,7 +10,7 @@ import uuid
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from app import index, llm, storage
+from app import index, llm, storage, timeline
 from app.ingest.chunk import ParsedChunk, chunk
 from app.ingest.parse import count_pages, parse
 from app.ingest.validate import RejectedFile
@@ -33,6 +33,8 @@ def ingest(db: Session, version_id: uuid.UUID) -> None:
     if not parsed:
         raise RejectedFile("No readable text was found in this PDF.")
 
+    if version.effective_from is None:
+        version.effective_from = timeline.effective_date("\n".join(p.text for p in parsed[:3]))
     _set_status(db, version, Status.EMBEDDING)
     chunks = _embed(db, document, version, parsed)
     index.delete_version(version.id)

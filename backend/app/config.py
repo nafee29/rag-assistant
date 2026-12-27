@@ -30,9 +30,14 @@ class Settings(BaseSettings):
     answer_models: list[str] = [
         "gemini/gemini-3.8-flash",
         "gemini/gemini-3.5-flash-lite",
+        "gemini/gemini-3.1-flash-lite",  # Has a free daily limit of its own.
         "groq/openai/gpt-oss-120b",
     ]
-    rewrite_models: list[str] = ["gemini/gemini-3.5-flash-lite", "groq/openai/gpt-oss-120b"]
+    rewrite_models: list[str] = [
+        "gemini/gemini-3.5-flash-lite",
+        "gemini/gemini-3.1-flash-lite",
+        "groq/openai/gpt-oss-120b",
+    ]
     first_token_timeout_s: float = 8.0
     model_cooldown_s: float = 60.0
 

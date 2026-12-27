@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   deleteDocument,
   listDocuments,
+  setEffectiveDate,
   uploadDocument,
   type Doc,
   type Person,
@@ -138,6 +139,7 @@ export function Documents({ person }: { person: Person }) {
                 {latest.status === "ready" &&
                   ` · ${latest.page_count} ${latest.page_count === 1 ? "page" : "pages"}`}
               </p>
+              <Versions doc={doc} onChange={refresh} onError={setNotice} />
               {doc.can_edit && (
                 <div className="mt-1 flex gap-3 text-xs text-brand">
                   <button className="hover:underline" onClick={() => pick(doc.id)}>
@@ -161,5 +163,51 @@ export function Documents({ person }: { person: Person }) {
         </button>
       </div>
     </aside>
+  );
+}
+
+/** When each version applied. Questions about the past use these dates. */
+function Versions({
+  doc,
+  onChange,
+  onError,
+}: {
+  doc: Doc;
+  onChange: () => Promise<void>;
+  onError: (message: string) => void;
+}) {
+  const ready = doc.versions.filter((v) => v.status === "ready");
+  if (ready.length === 0) return null;
+  return (
+    <details className="mt-1 text-xs text-muted">
+      <summary className="cursor-pointer hover:text-brand">
+        {ready.length === 1 ? "Date" : `${ready.length} versions`}
+      </summary>
+      <ul className="mt-1 space-y-1">
+        {ready.map((v) => (
+          <li key={v.id} className="flex items-center justify-between gap-2">
+            <span>Version {v.number} applies from</span>
+            {doc.can_edit ? (
+              <input
+                type="date"
+                aria-label={`Date version ${v.number} applies from`}
+                defaultValue={v.effective_from ?? ""}
+                // Saved on leaving the field, because typing a year passes through wrong ones.
+                onBlur={(e) => {
+                  const date = e.target.value || null;
+                  if (date === v.effective_from) return;
+                  setEffectiveDate(v.id, date).then(onChange, (error: Error) =>
+                    onError(error.message),
+                  );
+                }}
+                className="rounded border border-line px-1"
+              />
+            ) : (
+              <span>{v.effective_from ?? "unknown"}</span>
+            )}
+          </li>
+        ))}
+      </ul>
+    </details>
   );
 }

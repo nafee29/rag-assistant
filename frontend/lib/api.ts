@@ -6,6 +6,7 @@ export type Version = {
   error: string | null;
   page_count: number | null;
   is_active: boolean;
+  effective_from: string | null;
 };
 
 export type Doc = {
@@ -25,6 +26,7 @@ export type Citation = {
   version_id: string;
   title: string;
   version: number;
+  is_current: boolean;
   heading_path: string;
   page: number;
   boxes: Box[];
@@ -71,6 +73,16 @@ export async function uploadDocument(
 
 export async function deleteDocument(id: string): Promise<void> {
   await check(await fetch(`/api/documents/${id}`, { method: "DELETE" }));
+}
+
+export async function setEffectiveDate(versionId: string, date: string | null): Promise<void> {
+  await check(
+    await fetch(`/api/versions/${versionId}`, {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ effective_from: date }),
+    }),
+  );
 }
 
 export const fileUrl = (versionId: string) => `/api/versions/${versionId}/file`;

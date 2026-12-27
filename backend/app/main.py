@@ -4,7 +4,7 @@ import logging
 import uuid
 from collections.abc import Iterator
 from contextlib import asynccontextmanager
-from datetime import datetime
+from datetime import date, datetime
 from typing import Annotated
 
 from fastapi import FastAPI, Form, HTTPException, Response, UploadFile
@@ -57,6 +57,7 @@ class VersionOut(BaseModel):
     error: str | None
     page_count: int | None
     is_active: bool
+    effective_from: date | None
     created_at: datetime
 
 
@@ -207,6 +208,27 @@ def delete_document(document_id: uuid.UUID, db: Db, user: SignedUpUser) -> None:
         storage.delete(version_id)
 
 
+class VersionIn(BaseModel):
+    effective_from: date | None
+
+
+@app.patch("/versions/{version_id}")
+def update_version(
+    version_id: uuid.UUID, body: VersionIn, db: Db, user: SignedUpUser
+) -> VersionOut:
+    """Correct the date a version applies from. It is first read from the PDF, if it says so."""
+    version = db.scalar(
+        select(DocumentVersion)
+        .join(DocumentVersion.document)
+        .where(DocumentVersion.id == version_id, editable_by(user))
+    )
+    if version is None:
+        raise HTTPException(404, "Version not found")
+    version.effective_from = body.effective_from
+    db.commit()
+    return VersionOut.model_validate(version)
+
+
 @app.get("/versions/{version_id}/file")
 def get_file(version_id: uuid.UUID, db: Db, user: CurrentUser) -> FileResponse:
     version = db.scalar(
@@ -281,6 +303,7 @@ def _citation(number: int, p: Passage) -> dict:
         "version_id": str(p.version_id),
         "title": p.title,
         "version": p.version,
+        "is_current": p.is_current,
         "heading_path": p.heading_path,
         "page": p.page,
         "boxes": p.boxes,
