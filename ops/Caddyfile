@@ -1,0 +1,24 @@
+# Gets and renews the HTTPS certificate by itself, and passes every visitor on to the website.
+{$SITE_DOMAIN} {
+	encode zstd gzip {
+		match {
+			# Not the answers: compression would hold back their first words.
+			header Content-Type text/html*
+			header Content-Type text/css*
+			header Content-Type *javascript*
+		}
+	}
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+		-X-Powered-By
+	}
+	# A little above the app's own limit of 25 MB, so that people get its clearer message.
+	request_body {
+		max_size 30MB
+	}
+	reverse_proxy web:3000
+}

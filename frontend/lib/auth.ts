@@ -10,6 +10,10 @@ function required(name: string): string {
   return value;
 }
 
+/** With Google, people prove that an address is theirs, and there are no passwords to lose. */
+export const usesGoogle = () =>
+  Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
+
 function options() {
   const secret = required("BETTER_AUTH_SECRET");
   if (secret.length < 32) throw new Error("BETTER_AUTH_SECRET must have at least 32 characters.");
@@ -26,7 +30,19 @@ function options() {
       schemaName: "auth",
     },
     advanced: { database: { generateId: "uuid" } },
-    emailAndPassword: { enabled: true, minPasswordLength: 10 },
+    emailAndPassword: { enabled: !usesGoogle(), minPasswordLength: 10 },
+    socialProviders: usesGoogle()
+      ? {
+          google: {
+            clientId: required("GOOGLE_CLIENT_ID"),
+            clientSecret: required("GOOGLE_CLIENT_SECRET"),
+            prompt: "select_account" as const,
+          },
+        }
+      : {},
+    // Never join a Google account to an older password account with the same address: someone
+    // else may have made that one, because addresses were not checked.
+    account: { accountLinking: { enabled: false } },
     // Slows down password guessing. Kept in the database so that a restart does not reset it.
     rateLimit: {
       enabled: true,

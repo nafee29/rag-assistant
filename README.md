@@ -17,9 +17,7 @@ It works with any PDF. The sample documents are policies from a fictional compan
 | 5. Login, roles, demo and daily limits | Done |
 | 6. Questions about past versions, contradiction detection | Done |
 | 7. Usage and cost page, approval before sharing, backups, crash recovery | Done |
-| 8. Put it online, and a demo for the portfolio | Next |
-
-**Before you put this online:** email addresses are not verified and there is no "forgot password" yet, because both need an email service. It also needs HTTPS, a real database password, and backups that are copied to another place.
+| 8. Google sign-in, HTTPS, and a setup for a public server | Done, not online yet |
 
 ## Run it
 
@@ -79,6 +77,7 @@ Choices worth knowing about:
 - **Models have backups.** If a model is silent for 8 seconds, overloaded or out of quota, the next one answers. This happens only before the first word, so an answer never mixes two models. A model that keeps failing is left alone for longer each time, up to 30 minutes.
 - **The model has no powers.** It cannot call tools, so instructions hidden in a PDF have nothing to trigger. Citations to passages it was never given are removed.
 - **Numbers are checked.** If an answer contains a number that is in neither the cited passages nor the question, or cites nothing, the app shows a warning below it. It cannot tell whether a number from the passage is used for the right thing.
+- **Google sign-in replaces passwords on a public server.** Google has checked that the address is theirs, and there is no password to reset, so no email service is needed. On your own computer, password accounts work without any setup.
 - **Every answer keeps a record of its steps.** "Answered in 3.1 s" under an answer opens the time each step took, which models did not respond, and the price. Admins see totals on `/admin`, without the text of anyone's question. This lives in Postgres instead of a separate tracing service, which would have needed several more servers.
 - **What an admin approves cannot be swapped.** A new file cancels a waiting request, and a member must stop sharing a document before changing it.
 - **Files survive a crash.** If the program that reads PDFs dies half-way, the file is picked up again within about 2 minutes. After 3 tries it is marked as failed, so one bad file cannot block the rest.
@@ -114,6 +113,35 @@ What the columns mean:
 - **MRR:** how near the top the first right passage is; 1.0 means always first.
 - **Correct answers:** the answer contains the expected facts and cites the right document.
 - **Correct refusals:** the app says it could not find the answer when the documents do not contain it, or when the person may not see it.
+
+## What it looks like
+
+Each answer can show how it was made:
+
+![The steps behind an answer, with the time and model of each](docs/how-an-answer-was-made.png)
+
+The admin page shows usage, waiting times and costs:
+
+![Questions, waiting times and costs over 7 days](docs/admin.png)
+
+## Put it online
+
+You need a Linux server with 8 GB of memory (Intel, AMD or ARM), [Docker](https://docs.docker.com/engine/install/), and a name that points to the server's address. [DuckDNS](https://www.duckdns.org) gives names away for free.
+
+1. Let ports 80 and 443 through the server's firewall. Some providers have a second firewall on their website.
+2. In the [Google Cloud console](https://console.cloud.google.com/auth), create an OAuth client of the type "Web application". Add `https://YOUR-NAME/api/auth/callback/google` as a redirect address, and publish the app so that everyone can sign in.
+3. Copy `.env.example` to `.env` and fill in everything, including the lines for a public server at the end.
+4. Start it. The first start takes several minutes.
+
+```bash
+docker compose up --build --detach --wait
+docker compose exec api python -m app.seed_demo
+docker compose exec api python -m app.make_admin you@gmail.com   # after you signed in once
+```
+
+The HTTPS certificate is fetched and renewed by itself. To update later, run `git pull` and the first command again. Everything comes back after the server restarts.
+
+All uploads together can take up to 5 GB. `MAX_TOTAL_UPLOAD_MB` in `.env` changes that, and every other limit in `backend/app/config.py` can be changed the same way.
 
 ## Backups
 

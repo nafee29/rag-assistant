@@ -46,3 +46,6 @@ def check_upload(db: Session, user: User) -> None:
     )
     if (files or 0) >= limit:
         raise HTTPException(429, f"You have reached the limit of {limit} files. Delete some first.")
+    everything = db.scalar(select(func.sum(DocumentVersion.size_bytes))) or 0
+    if everything >= get_settings().max_total_upload_mb * 1024 * 1024:
+        raise HTTPException(507, "This server has no room for more files right now.")

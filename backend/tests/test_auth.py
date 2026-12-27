@@ -142,6 +142,12 @@ def test_file_limit(api, make_user, monkeypatch):
     assert reply.status_code == 429
 
 
+def test_uploads_cannot_fill_the_disk(api, make_user, monkeypatch):
+    monkeypatch.setattr(get_settings(), "max_total_upload_mb", 0)
+    reply = api.post("/documents", headers=as_user(make_user("ana")), files=PDF)
+    assert reply.status_code == 507
+
+
 def test_make_admin_needs_a_real_account(db, make_user):
     make_user("ana")
     assert "now an admin" in make_admin.make_admin("ana@example.com")
