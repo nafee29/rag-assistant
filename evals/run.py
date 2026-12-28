@@ -229,6 +229,7 @@ def score_answers(golden: list[dict], user: User, names: dict[uuid.UUID, str]) -
                 "text": done.text,
                 "warning": done.warning,
                 "model": done.model,
+                "cut_off": any(s.get("cut_off") for s in done.trace["steps"]),
                 "seconds": time.monotonic() - started,
             }
 
@@ -247,6 +248,7 @@ def score_answers(golden: list[dict], user: User, names: dict[uuid.UUID, str]) -
         "p95_seconds": round(float(np.percentile([r["seconds"] for r in results], 95)), 1),
         "models": dict(models),
         "warnings": [f"{r['id']}: {r['warning']}" for r in results if r["warning"]],
+        "cut_off": [r["id"] for r in results if r["cut_off"]],
         "wrong": [f"{r['id']}: {r['text'][:300]}" for r in results if not r["ok"]],
         "all": {r["id"]: r["text"] for r in results},
     }

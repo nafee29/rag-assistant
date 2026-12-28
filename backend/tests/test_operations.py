@@ -60,6 +60,42 @@ def test_a_failed_answer_is_recorded_too(db, make_user, add_version, ask):
     assert db.query(Message).one().trace["outcome"] == "failed"
 
 
+@pytest.mark.parametrize("second_try_works", [True, False])
+def test_a_cut_off_answer_is_written_again(
+    db, make_user, add_version, monkeypatch, second_try_works
+):
+    ana = make_user("ana")
+    add_version(ana, PRIVATE_TEXT)
+    tries = []
+
+    def words():
+        yield "It is"
+        if len(tries) == 1 or not second_try_works:
+            raise llm.CutOff("ended with None")
+        yield " 50 percent [1]."
+
+    def stream(models, system, turns):
+        tries.append(1)
+        usage = llm.Usage("gemini/gemini-3.5-flash-lite", 1000, 100)
+        return llm.Reply(usage.model, words(), usage)
+
+    monkeypatch.setattr(llm, "stream", stream)
+    conversation = Conversation(id=uuid.uuid4(), user_id=ana.id, title="bonus")
+    db.add(conversation)
+    db.commit()
+    if second_try_works:
+        first, done = answer(db, ana, conversation, "secret bonus")
+        assert (first.text, done.text) == ("It is", "It is 50 percent [1].")
+        writes = [s for s in done.trace["steps"] if s["name"] == "write"]
+        assert [s.get("cut_off", False) for s in writes] == [True, False]
+        assert done.trace["cost_usd"] == pytest.approx(2 * 0.00055)
+    else:
+        with pytest.raises(llm.CutOff):
+            list(answer(db, ana, conversation, "secret bonus"))
+        assert db.query(Message).one().trace["outcome"] == "failed"
+    assert len(tries) == 2
+
+
 def test_usage_page_adds_up_and_is_for_admins(db, api, make_user, add_version, ask):
     ana, admin = make_user("ana"), make_user("root", role="admin")
     add_version(ana, PRIVATE_TEXT)

@@ -47,7 +47,7 @@ Design decisions:
 
 - **Access is checked twice.** Qdrant filters by owner, and Postgres checks again when it loads the text. A test removes the first check and confirms that nothing leaks.
 - **The model has no tools.** Instructions hidden in a PDF have nothing to trigger, and citations to passages it was never given are removed.
-- **Models are switched only before the first word**, so one answer never mixes two models.
+- **Models are switched only before the first word**, so one answer never mixes two models. An answer that a model cuts off is written again from the start.
 - **New versions go live only when complete.** Unchanged passages keep their embeddings.
 - **No LangChain.** The pipeline is small enough to read. Start with [`pipeline.py`](backend/app/ingest/pipeline.py) and [`answer.py`](backend/app/answer.py).
 
@@ -63,14 +63,16 @@ Search, measured with 115 questions about 39 sample PDFs, including look-alike m
 
 BM25 finds exact codes that vector search misses, but it also promotes passages that only share common words, so it pays off together with the reranker.
 
-Answers, last measured on an earlier set of 91 questions with `gemini-3.5-flash-lite`:
+Answers from the full search, on the same questions with `gemini-3.5-flash-lite`:
 
-| Search | Correct answers | Correct refusals |
-|---|---|---|
-| Vector only | 77 of 81 | 10 of 10 |
-| Vector + BM25 + reranking | 78 of 81 | 10 of 10 |
+| | Correct |
+|---|---|
+| Questions the documents answer | 93 of 95 |
+| Questions they do not answer, or that the person may not see | 20 of 20 |
 
-The documents are fictional, and the reranker was chosen on the same questions, so small differences should not be over-read.
+An answer counts only if it contains the expected fact and cites the right document. Vector search alone also scored 93 of 95, just before the last prompt change, so on this set reranking improves the search order more than the answers.
+
+The documents are fictional, and the reranker and prompt were tuned on the same questions, so small differences should not be over-read.
 
 ## Getting started
 
