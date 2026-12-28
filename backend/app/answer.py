@@ -1,5 +1,6 @@
 """Turn passages into a cited answer, or an honest "I don't know"."""
 
+import logging
 import re
 import uuid
 from collections.abc import Iterator
@@ -15,6 +16,8 @@ from app.search import Passage, search
 from app.trace import Trace, model_details
 from app.usage import record_usage
 
+log = logging.getLogger(__name__)
+
 NOT_FOUND = "I couldn't find that in the documents."
 HISTORY_MESSAGES = 6
 
@@ -29,8 +32,10 @@ answer from it and mention the document's own wording.
 - Each passage says when its version applied. Answer with the current version, unless the \
 question is about the past or about changes. Then use the version that applied at that time, \
 and say which version and dates you used.
-- If passages from different documents give conflicting facts about what was asked, do not pick \
-one silently. Start with "These documents disagree:" and give each fact with its citation.
+- Answer about the product, country, code or case in the question, and ignore what passages \
+say about others. The same code meaning different things on two products is not a disagreement.
+- Only when two documents give conflicting facts about the very same thing, do not pick one \
+silently. Start with "These documents disagree:" and give each fact with its citation.
 - A passage about a different product, country, code or topic is not an answer. If nothing \
 in the passages answers the question, reply with exactly: {NOT_FOUND}
 - Be direct and brief. Use Markdown lists or tables only when they help.
@@ -110,22 +115,37 @@ def _answer(
         return
 
     turns = [*history, llm.Turn("user", _prompt(standalone, passages))]
-    parts = []
-    with trace.step("write") as step:
-        reply = llm.stream(get_settings().answer_models, SYSTEM, turns)
-        step.update(model=reply.model, failed_models=reply.failed)
-        for text in reply.chunks:
-            parts.append(text)
-            yield Token(text)
-        step.update(model_details(reply.usage))
-    record_usage(db, user.id, "answer", reply.usage)
+    parts: list[str] = []
+    try:
+        for token in _write(db, user, turns, trace):
+            parts.append(token.text)
+            yield token
+    except llm.CutOff as error:
+        # Start over without showing it word by word: the finished answer replaces the fragment.
+        log.warning("Writing the answer again: %s", error)
+        parts = [token.text for token in _write(db, user, turns, trace)]
 
     text, citations = check_citations("".join(parts), passages)
     refused = not citations and text.startswith(NOT_FOUND.rstrip("."))
-    done = _save(db, conversation, text, citations, reply.model, refused)
+    done = _save(db, conversation, text, citations, trace.steps[-1]["model"], refused)
     if not refused:
         done.warning = find_problem(text, citations, standalone)
     yield done
+
+
+def _write(db: Session, user: User, turns: list[llm.Turn], trace: Trace) -> Iterator[Token]:
+    with trace.step("write") as step:
+        reply = llm.stream(get_settings().answer_models, SYSTEM, turns)
+        step.update(model=reply.model, failed_models=reply.failed)
+        try:
+            for text in reply.chunks:
+                yield Token(text)
+        except llm.CutOff:
+            step["cut_off"] = True
+            raise
+        finally:
+            step.update(model_details(reply.usage))
+            record_usage(db, user.id, "answer", reply.usage)
 
 
 def _history(db: Session, conversation: Conversation) -> list[llm.Turn]:
@@ -155,7 +175,7 @@ def _standalone(
             models = get_settings().rewrite_models
             text, usage = llm.complete(models, REWRITE, prompt, thinking="minimal")
             step.update(model_details(usage))
-    except llm.AllModelsFailed:
+    except (llm.AllModelsFailed, llm.CutOff):
         return question
     record_usage(db, user.id, "rewrite", usage)
     return text.strip()[: get_settings().max_question_chars] or question

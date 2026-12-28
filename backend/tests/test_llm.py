@@ -9,7 +9,7 @@ from app import llm
 MODELS = ["gemini/main", "gemini/small", "groq/backup"]
 
 
-def gemini_reply(*words: str) -> httpx.Response:
+def gemini_reply(*words: str, end: str | None = "STOP") -> httpx.Response:
     events = [
         {
             "candidates": [{"content": {"parts": [{"text": w}]}}],
@@ -17,6 +17,8 @@ def gemini_reply(*words: str) -> httpx.Response:
         }
         for w in words
     ]
+    if end:
+        events[-1]["candidates"][0]["finishReason"] = end
     return httpx.Response(200, text="".join(f"data: {json.dumps(e)}\n\n" for e in events))
 
 
@@ -104,6 +106,13 @@ def test_a_pause_after_the_first_word_gets_a_long_wait(monkeypatch):
     assert seen[0].extensions["timeout"]["read"] == llm.get_settings().last_model_timeout_s
 
 
+@pytest.mark.parametrize("end", [None, "MAX_TOKENS"])
+def test_an_answer_that_stops_early_is_noticed(serve, end):
+    serve(lambda model: gemini_reply("These documents", " disagree:", end=end))
+    with pytest.raises(llm.CutOff):
+        ask()
+
+
 def test_pauses_grow_until_the_model_works_again(monkeypatch):
     now = [0.0]
     monkeypatch.setattr(llm.time, "monotonic", lambda: now[0])
@@ -123,6 +132,7 @@ def test_backup_provider_answers_and_reports_usage(serve):
             return httpx.Response(503)
         events = [
             {"choices": [{"delta": {"content": "from backup"}}]},
+            {"choices": [{"delta": {}, "finish_reason": "stop"}]},
             {"choices": [], "usage": {"prompt_tokens": 7, "completion_tokens": 3}},
         ]
         body = "".join(f"data: {json.dumps(e)}\n\n" for e in events) + "data: [DONE]\n\n"

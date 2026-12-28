@@ -35,6 +35,10 @@ class ModelError(Exception):
     """This model could not answer. Another one might."""
 
 
+class CutOff(ModelError):
+    """The answer stopped before its end, which looks like a normal end unless it is checked."""
+
+
 class AllModelsFailed(Exception):
     pass
 
@@ -124,6 +128,7 @@ def _gemini_stream(
         "POST", url, json=body, headers=_gemini_key(), timeout=_timeout(patience)
     ) as r:
         _started(r)
+        finish = None
         for event in _sse_json(r):
             meta = event.get("usageMetadata", {})
             usage.input_tokens = meta.get("promptTokenCount", usage.input_tokens)
@@ -132,9 +137,12 @@ def _gemini_stream(
                     "thoughtsTokenCount", 0
                 )
             for candidate in event.get("candidates", []):
+                finish = candidate.get("finishReason", finish)
                 for part in candidate.get("content", {}).get("parts", []):
                     if part.get("text") and not part.get("thought"):
                         yield part["text"]
+        if finish != "STOP":
+            raise CutOff(f"{name} ended with {finish}")
 
 
 def _groq_stream(
@@ -153,13 +161,17 @@ def _groq_stream(
     url = f"{GROQ_URL}/chat/completions"
     with _http.stream("POST", url, json=body, headers=headers, timeout=_timeout(patience)) as r:
         _started(r)
+        finish = None
         for event in _sse_json(r):
             if event.get("usage"):
                 usage.input_tokens = event["usage"]["prompt_tokens"]
                 usage.output_tokens = event["usage"]["completion_tokens"]
             for choice in event.get("choices", []):
+                finish = choice.get("finish_reason") or finish
                 if text := choice.get("delta", {}).get("content"):
                     yield text
+        if finish != "stop":
+            raise CutOff(f"{name} ended with {finish}")
 
 
 _PROVIDERS = {"gemini": _gemini_stream, "groq": _groq_stream}
@@ -213,7 +225,10 @@ def stream(models: list[str], system: str, turns: list[Turn], thinking: str = "l
 
 def _rest(first: str, words: Iterator[str], usage: Usage, started: float) -> Iterator[str]:
     yield first
-    yield from words
+    try:
+        yield from words
+    except httpx.HTTPError as error:
+        raise CutOff(f"{usage.model} went silent: {error!r}") from error
     usage.latency_ms = int((time.monotonic() - started) * 1000)
 
 
